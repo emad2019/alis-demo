@@ -8903,4 +8903,34 @@ var qrcode = function() {
 })();
 
 </script>
+<script>/* شاشة دخول المتحده SH (النسخة التجريبية) */
+(function(){var USERS=[{id:'admin',name:'مدير النظام',pin:'1234'},{id:'ops',name:'مسؤول التشغيل',pin:'1111'},{id:'acc',name:'المحاسب',pin:'2222'}],K='sh-demo-user';
+function me(){try{return sessionStorage.getItem(K)||''}catch(e){return''}}
+var css='.shl{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 30% 20%,#14775a,#0b3f30 70%);direction:rtl;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}'
++'.shl .bx{background:#fff;color:#1C2329;border-radius:18px;width:min(400px,100%);padding:26px 24px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}'
++'.shl .hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.shl .mk{display:inline-grid;place-items:center;width:46px;height:46px;border:3px solid #0E5A43;border-radius:6px;font-weight:800;color:#0E5A43;font-size:17px}'
++'.shl h1{font-size:20px;margin:0;color:#0E5A43}.shl .sub{color:#5a6670;font-size:13px;margin:0 0 14px}.shl label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}'
++'.shl select,.shl input{width:100%;box-sizing:border-box;min-height:48px;font-size:17px;padding:10px 12px;border:1px solid #bcc6c2;border-radius:10px;background:#eef1f0;color:#1C2329;-webkit-text-fill-color:#1C2329;box-shadow:inset 0 2px 5px rgba(14,90,67,.16);font-family:inherit}'
++'.shl input:focus,.shl select:focus{outline:none;background:#fff;border-color:#0E5A43;box-shadow:0 0 0 3px rgba(14,90,67,.2)}'
++'.shl button.go{width:100%;min-height:50px;margin-top:16px;border:0;border-radius:10px;background:#0E5A43;color:#fff;font-weight:700;font-size:17px;font-family:inherit;text-align:center;cursor:pointer}'
++'.shl .tip{background:#fff8e8;border:1px solid #e9c46a;border-radius:10px;padding:8px 10px;font-size:13px;text-align:center;margin-bottom:4px}.shl .err{color:#a11d1d;font-size:14px;min-height:20px;margin-top:8px;text-align:center}'
++'.shl .kyn-sig{direction:ltr;text-align:center;font:600 11px/1.4 system-ui,Arial,sans-serif;letter-spacing:.3px;color:#5a6670;margin-top:12px}'
++'.shu{display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto}.shu button{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(){if(document.querySelector('.shl'))return;var o=document.createElement('div');o.className='shl';o.setAttribute('role','dialog');o.setAttribute('aria-label','تسجيل الدخول');
+ o.innerHTML='<form class="bx" autocomplete="off"><div class="hd"><span class="mk">SH</span><div><h1>المتحده SH للنقل</h1></div></div><p class="sub">نظام إدارة النقل والرحلات — تسجيل الدخول</p>'
+ +'<div class="tip">نسخة تجريبية — المدير <b>1234</b> · التشغيل <b>1111</b> · المحاسب <b>2222</b></div>'
+ +'<label for="shu">المستخدم</label><select id="shu">'+USERS.map(function(u){return'<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select>'
+ +'<label for="shp">كلمة المرور</label><input id="shp" type="password" inputmode="numeric" dir="ltr" maxlength="12" required>'
+ +'<div class="err" id="she" role="alert"></div><button class="go" type="submit">دخول</button><div class="kyn-sig">System by KAYAN CO.</div></form>';
+ document.body.appendChild(o);var f=o.querySelector('form'),p=o.querySelector('#shp');setTimeout(function(){p.focus()},50);
+ f.onsubmit=function(e){e.preventDefault();var u=USERS.find(function(x){return x.id===o.querySelector('#shu').value});
+  if(!u||p.value!==u.pin){o.querySelector('#she').textContent='كلمة المرور غير صحيحة';p.value='';p.focus();return}
+  try{sessionStorage.setItem(K,u.id)}catch(e){}window.__shUser=u.id;o.remove();bar()}}
+function bar(){var t=document.querySelector('header.top');if(!t)return;var b=t.querySelector('.shu');var u=USERS.find(function(x){return x.id===(me()||window.__shUser)});if(!u){if(b)b.remove();return}
+ if(!b){b=document.createElement('span');b.className='shu';t.appendChild(b)}b.innerHTML='<span>'+esc(u.name)+'</span><button type="button">خروج</button>';
+ b.querySelector('button').onclick=function(){try{sessionStorage.removeItem(K)}catch(e){}window.__shUser='';b.remove();show()}}
+function start(){var s=document.createElement('style');s.textContent=css;document.head.appendChild(s);if(me()||window.__shUser)bar();else show()}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start)})();
+</script>
 </body></html>
