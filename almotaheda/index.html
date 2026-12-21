@@ -8676,21 +8676,23 @@ var qrcode = function() {
         return el("tr", null, [td(k.code, "code"), td(k.plate), el("td", null, [badge(k.status)])]); }))])]));
   }
   function tripsList() {
-    title("الرحلات", [el("a", { "class": "btn primary", href: "#new" }, ["إضافة رحلة"])]);
+    var ROLE = window.__shRole ? window.__shRole() : "admin", FIN = ROLE !== "ops";
+    title("الرحلات", ROLE === "acc" ? [] : [el("a", { "class": "btn primary", href: "#new" }, ["إضافة رحلة"])]);
     var rows = D.trips.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (t) {
       return el("tr", null, [el("td", null, [el("a", { "class": "code", href: "#trip/" + t.id }, [t.code])]), td(t.date, "n"),
-        td(byId(D.customers, t.cust).name), td(t.from + " ← " + t.to), td(byId(D.trucks, t.truck).code, "code"), el("td", null, [badge(t.status)]),
-        td(money(t.revenue), "n"), td(money(t.cost), "n"), td(money(t.profit), "n" + (t.profit < 0 ? " neg" : "")), td(money(t.cpk), "n")]);
+        td(byId(D.customers, t.cust).name), td(t.from + " ← " + t.to), td(byId(D.trucks, t.truck).code, "code"), el("td", null, [badge(t.status)])
+      ].concat(FIN ? [td(money(t.revenue), "n"), td(money(t.cost), "n"), td(money(t.profit), "n" + (t.profit < 0 ? " neg" : "")), td(money(t.cpk), "n")] : []));
     });
-    main.appendChild(table(["رقم الرحلة", "التاريخ", "العميل", "من ← إلى", "الشاحنة", "الحالة", "الإيراد", "التكلفة", "الربح", "تكلفة الكم"], rows));
+    main.appendChild(table(["رقم الرحلة", "التاريخ", "العميل", "من ← إلى", "الشاحنة", "الحالة"].concat(FIN ? ["الإيراد", "التكلفة", "الربح", "تكلفة الكم"] : []), rows));
   }
   var FLOW = { "مخطط": ["في الطريق"], "في الطريق": ["تم التسليم"], "تم التسليم": ["مغلقة"] };
   var LABEL = { "في الطريق": "بدء الرحلة", "تم التسليم": "تسجيل التسليم", "مغلقة": "إغلاق الرحلة" };
   function tripView(id) {
     var t = byId(D.trips, id); if (!t) return go("trips");
+    var ROLE = window.__shRole ? window.__shRole() : "admin";
     title("الرحلة " + t.code, [el("a", { "class": "btn", href: "#print/" + t.id }, ["طباعة إذن النقل"]),
       el("a", { "class": "btn", href: "#deliv/" + t.id }, ["إيصال استلام وتسليم الشحنة"])]);
-    var bar = el("div", { "class": "statusbar" }, (FLOW[t.status] || []).map(function (to) {
+    var bar = el("div", { "class": "statusbar" }, (ROLE === "acc" ? [] : (FLOW[t.status] || [])).map(function (to) {
       return el("button", { "class": "primary", type: "button", on: { click: function () {
         if (to === "تم التسليم") { t.odoEnd = t.odoEnd || t.odoStart + t.loaded * 2; t.receipt = true; }
         if (to === "مغلقة" && !t.receipt) { alert("لا يمكن الإغلاق قبل استلام إيصال الاستلام"); return; }
@@ -8705,6 +8707,7 @@ var qrcode = function() {
     var res = el("div", { "class": "kvs" }, [kv("الإيراد", money(t.revenue)), kv("التكلفة", money(t.cost)), kv("الربح", money(t.profit)),
       kv("هامش الربح", pct(t.margin)), kv("تكلفة الكيلومتر", money(t.cpk)), kv("تكلفة الكم المحمّل", money(t.loaded ? t.cost / t.loaded : 0))]);
     main.appendChild(bar);
+    if (ROLE === "ops") { main.appendChild(el("div", { "class": "cols2" }, [panel("بيانات الرحلة", [info])])); return; }
     main.appendChild(el("div", { "class": "cols2" }, [panel("بيانات الرحلة", [info]),
       panel("تكلفة الرحلة", [el("table", null, [el("tbody", null, costs.map(function (c, i) { return el("tr", { "class": i === 4 || i === 7 ? "sub" : null }, [td(c[0]), td(money(c[1]), "n")]); }))])]),
       panel("النتيجة", [res])]));
@@ -8906,7 +8909,7 @@ var qrcode = function() {
 <script>/* شاشة دخول المتحده SH (النسخة التجريبية) */
 (function(){var USERS=[{id:'admin',name:'مدير النظام',pin:'1234',role:'admin'},{id:'ops',name:'مسؤول التشغيل',pin:'1111',role:'ops'},{id:'acc',name:'المحاسب',pin:'2222',role:'acc'}],K='sh-demo-user';
 /* الصلاحيات: المدير كل الشاشات — التشغيل الرحلات فقط — المحاسب الحسابات فقط */
-var PERM={admin:null,ops:{views:['trips','new','trip','print','deliv'],home:'trips',label:'التشغيل'},acc:{views:['inv','rc'],home:'inv',label:'الحسابات'}};
+var PERM={admin:null,ops:{views:['trips','new','trip','print','deliv'],home:'trips',label:'التشغيل'},acc:{views:['inv','rc','trips','trip'],home:'inv',label:'الحسابات'}};
 function cur(){var id=me()||window.__shUser;return USERS.find(function(x){return x.id===id})}
 function view(){return((location.hash||'#dash').slice(1).split('/')[0])||'dash'}
 function allowed(v){var u=cur();if(!u)return false;var P=PERM[u.role];return !P||P.views.indexOf(v)>=0}
@@ -8917,6 +8920,7 @@ function guard(){var u=cur();if(!u)return;var P=PERM[u.role];
  var r=document.getElementById('reset');if(r)r.style.display=P?'none':'';
  if(P&&!allowed(view())){location.replace('#'+P.home)}}
 window.addEventListener('hashchange',function(){setTimeout(guard,0)});
+window.__shRole=function(){var u=cur();return u?u.role:''};
 function me(){try{return sessionStorage.getItem(K)||''}catch(e){return''}}
 var css='.shl{position:fixed;inset:0;z-index:99980;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 30% 20%,#14775a,#0b3f30 70%);direction:rtl;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}'
 +'.shl .bx{background:#fff;color:#1C2329;border-radius:18px;width:min(400px,100%);padding:26px 24px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}'
