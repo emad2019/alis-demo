@@ -1,0 +1,2982 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E5A43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>المتحده SH - نسخة تجريبية</title>
+<style>/* سيستم المتحده SH - الهوية: أخضر لافتات الطرق مع رمادي الخرسانة. بدون خطوط أو ملفات خارجية. */
+:root{
+  --brand:#0E5A43;       /* أخضر لافتات الطرق */
+  --brand-dark:#0A4232;
+  --ink:#1C2329;         /* أسفلت */
+  --muted:#5B6770;
+  --bg:#EEF1F0;          /* رمادي خرساني */
+  --surface:#FFFFFF;
+  --line:#CDD5D2;
+  --focus:#F2A900;       /* أصفر عاكس */
+  --neg:#B42318; --pos:#1E7B34;
+  font-size:15px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+a{color:var(--brand)}
+button,.btn{scroll-margin-bottom:5.5rem}
+a:hover{color:var(--brand-dark)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.02rem;margin:0 0 .6rem}
+h3{font-size:.98rem;margin:1rem 0 .4rem}
+
+/* الهيكل */
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--brand);color:#fff;padding:.55rem 1rem;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.55rem;color:#fff;text-decoration:none;font-weight:700;font-size:1.05rem}
+.brand:hover{color:#fff}
+.mark{display:inline-grid;place-items:center;width:2rem;height:2rem;border:2px solid #fff;border-radius:3px;font-size:.85rem;letter-spacing:0}
+.userbox{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;font-size:.9rem}
+.userbox a,.userbox .linkbtn{color:#fff}
+.role{background:rgba(255,255,255,.16);padding:.05rem .5rem;border-radius:3px}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 3.2rem)}
+.navwrap{background:var(--surface);border-inline-end:1px solid var(--line)}
+.navwrap>summary{display:none}
+nav{display:flex;flex-direction:column;padding:.6rem 0 2rem;position:sticky;top:0}
+nav a{padding:.42rem 1.1rem;text-decoration:none;color:var(--ink);border-inline-start:3px solid transparent}
+nav a:hover{background:#F3F6F5}
+nav a.cur{border-inline-start-color:var(--brand);background:#E7F0EC;font-weight:600;color:var(--brand-dark)}
+.nav-group{padding:.9rem 1.1rem .25rem;color:var(--muted);font-size:.82rem;font-weight:600}
+main{padding:1.1rem 1.4rem 3rem;min-width:0}
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+
+/* العناصر */
+.btn,button{font:inherit;display:inline-flex;align-items:center;gap:.35rem;padding:.42rem .9rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:3px;cursor:pointer;text-decoration:none;min-height:2.3rem}
+.btn:hover,button:hover{border-color:var(--muted)}
+.primary,.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.primary:hover,.btn.primary:hover{background:var(--brand-dark);color:#fff}
+.dangerbtn{color:var(--neg);border-color:#E7B4AE}
+.linkbtn{background:none;border:0;padding:0;min-height:0;text-decoration:underline;cursor:pointer}
+form.inline{display:inline}
+.wide{width:100%;justify-content:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1rem;margin-bottom:1rem}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+.cols2.wide1{grid-template-columns:3fr 2fr}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+.dash>.panel:first-child{grid-column:1/-1}
+.dash>*,.cols2>*{min-width:0}
+.statusbar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+
+/* الجداول */
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:.45rem .6rem;border-bottom:1px solid #E3E8E6;text-align:start;vertical-align:top}
+thead th{background:#F5F7F6;font-weight:600;color:#38434B;white-space:nowrap;position:sticky;top:0}
+tbody tr:hover{background:#FAFBFB}
+tfoot td,tr.sub td{font-weight:700;background:#F5F7F6}
+table.small{font-size:.84rem}
+.panel table{border:0}
+.n{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;text-align:end;white-space:nowrap}
+td.n{text-align:left}
+.code{font-weight:600;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.neg{color:var(--neg)}
+.pos{color:var(--pos)}
+.path{max-width:16rem;overflow-wrap:anywhere}
+tr.unrev td:first-child{border-inline-start:3px solid var(--focus)}
+.count{color:var(--muted);font-size:.85rem}
+.empty{color:var(--muted);padding:1rem;margin:0}
+
+/* الحالات */
+.badge{display:inline-block;padding:.05rem .5rem;border-radius:3px;font-size:.82rem;font-weight:600;white-space:nowrap;border:1px solid transparent}
+.st-plan{background:#E6EAEC;color:#3F4A52}
+.st-run{background:#E3EDF8;color:#174E8C}
+.st-deliv{background:#E2F2F0;color:#0B5F55}
+.st-closed{background:#E9E6F2;color:#4A3B7A}
+.st-done{background:#E3F1E6;color:#1A6B2D}
+.st-cancel{background:#FBE7E5;color:#9A1D13}
+.st-warn{background:#FDF1D6;color:#7A4F00}
+
+/* النماذج */
+.form{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1rem}
+.form.narrow{max-width:30rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.8rem 1rem}
+fieldset{border:1px solid var(--line);border-radius:4px;margin:0 0 1rem;padding:.8rem 1rem 1rem}
+legend{font-weight:700;padding:0 .4rem}
+.field{display:flex;flex-direction:column;gap:.25rem}
+.field label{font-weight:600;font-size:.9rem}
+input,select,textarea{font:inherit;padding:.42rem .55rem;border:1px solid #AEB9B5;border-radius:3px;background:#fff;color:var(--ink);min-height:2.3rem;width:100%}
+input[disabled],select[disabled],textarea[disabled]{background:#F3F5F4;color:#3A444B}
+[aria-invalid=true]{border-color:var(--neg);background:#FFF8F7}
+.check{display:flex;align-items:center;gap:.4rem;font-weight:400}
+.check input{width:auto;min-height:0}
+.reqmark{color:var(--neg)}
+.help{color:var(--muted);font-size:.8rem;border-inline-start:2px solid var(--focus);padding-inline-start:.4rem}
+.ferr{color:var(--neg);font-size:.84rem}
+.formbar{display:flex;gap:.6rem;margin-top:1rem;padding-top:.8rem;border-top:1px solid #E3E8E6}
+.filters{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.9rem}
+.filters input,.filters select{width:auto}
+.filters label{display:flex;gap:.35rem;align-items:center}
+form.danger{margin-top:1.4rem}
+fieldset[hidden]{display:none}
+img.attach{max-width:100%;max-height:28rem;border:1px solid var(--line);border-radius:3px}
+
+/* الرسائل */
+.flash{padding:.6rem .9rem;border-radius:3px;margin-bottom:1rem;border:1px solid}
+.flash.ok{background:#E9F5EC;border-color:#A9D3B3;color:#17522A}
+.flash.err{background:#FDECEA;border-color:#EDB3AC;color:#8A1C12}
+.flash.warn{background:#FEF5E0;border-color:#EBCB86;color:#6B4600}
+.flash.info{background:#EAF1FA;border-color:#B5CBE7;color:#1C4673}
+.secret{font-size:1.05rem;font-weight:700;background:#FEF5E0;border:1px dashed #C99A2E;padding:.6rem;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.small{font-size:.8rem}
+
+/* لوحة التحكم */
+.kvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem 1rem}
+.kv{display:flex;flex-direction:column;border-bottom:1px solid #EEF1F0;padding-bottom:.35rem}
+.kv>span{color:var(--muted);font-size:.82rem}
+.alerts{list-style:none;margin:0;padding:0}
+.alerts li{padding:.45rem .6rem;border-inline-start:4px solid var(--line);margin-bottom:.35rem;background:#FAFBFB}
+.alerts .al-err{border-color:var(--neg)}
+.alerts .al-warn{border-color:var(--focus)}
+.alerts .al-info{border-color:#5B8BC6}
+.alerts a{color:var(--ink);text-decoration:none}
+.alerts a:hover{text-decoration:underline}
+table.kpi td:first-child{font-weight:600}
+.reportlist{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.8rem}
+.reportlist li{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:.8rem 1rem}
+.reportlist a{font-weight:700}
+.reportlist p{margin:.3rem 0 0;font-size:.88rem}
+.files{font-size:.82rem;padding-inline-start:1.2rem}
+.meter{height:.8rem;background:#E3E8E6;border-radius:2px;overflow:hidden;margin:.6rem 0}
+.meter span{display:block;height:100%;background:var(--brand)}
+.w0{width:0}.w5{width:5%}.w10{width:10%}.w15{width:15%}.w20{width:20%}.w25{width:25%}.w30{width:30%}.w35{width:35%}.w40{width:40%}.w45{width:45%}.w50{width:50%}
+.w55{width:55%}.w60{width:60%}.w65{width:65%}.w70{width:70%}.w75{width:75%}.w80{width:80%;background:var(--focus)}.w85{width:85%;background:var(--focus)}
+.w90{width:90%;background:var(--focus)}.w95{width:95%;background:var(--neg)}.w100{width:100%;background:var(--neg)}
+
+/* صفحات الدخول */
+body.bare{display:grid;place-items:center;min-height:100vh;padding:1rem}
+.authbox{width:100%;max-width:25rem;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--brand);border-radius:4px;padding:1.5rem}
+.brand.big{color:var(--brand);margin-bottom:1rem}
+.brand.big .mark{border-color:var(--brand)}
+.form.auth{border:0;padding:0;display:flex;flex-direction:column;gap:.8rem}
+
+/* الطباعة: إذن النقل والفاتورة */
+body.print{background:#ddd}
+.printbar{text-align:center;padding:.6rem}
+.sheet{background:#fff;width:210mm;min-height:297mm;margin:0 auto 1rem;padding:12mm;color:#000;font-size:.86rem}
+.sheet table{font-size:.86rem}
+table.doc.lines{font-size:.78rem}
+.doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:.6rem;margin-bottom:1rem}
+.doc-co{font-size:1.25rem;font-weight:700}
+.doc-title{font-size:1.4rem;font-weight:700;border:2px solid #000;padding:.2rem 1rem}
+.doc-grid{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:start}
+table.doc{border:1px solid #000;margin-bottom:.8rem}
+table.doc th,table.doc td{border:1px solid #000;padding:.25rem .45rem}
+table.doc th{background:#F0F0F0;width:32%}
+table.doc.lines th{width:auto}
+table.doc.sign th{width:18%}
+table.doc.sign td{height:2.4rem;width:32%}
+table.doc.totals{width:50%;margin-inline-start:auto}
+.doc-foot{display:flex;justify-content:space-between;border-top:1px solid #000;margin-top:1.2rem;padding-top:.35rem;font-size:.75rem;color:#333}
+.doc-foot .dev{font-weight:700;letter-spacing:.02em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.two h3{margin:.6rem 0 .3rem}
+.locs{margin:.4rem 0}
+.locbox{border:1px solid #000;padding:.5rem;display:flex;flex-direction:column;align-items:center;gap:.2rem;text-align:center}
+.noqr{width:90px;height:90px;border:1px dashed #999;display:grid;place-items:center;font-size:.8rem;color:#666}
+table.doc td.tall{height:1.8rem}
+.instr{border:1px solid #000;padding:.35rem .5rem;margin:.2rem 0 .6rem}
+.terms{font-size:.72rem;color:#222;border-top:1px dashed #999;padding-top:.35rem;margin-top:.8rem}
+.sheet h3{font-size:.92rem}
+.codes{width:64mm;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.4rem;border:1px solid #000}
+.codes svg{max-width:100%;height:auto}
+.c128{max-width:100%;height:auto}
+
+@media print{
+  @page{size:A4;margin:0}
+  body.print{background:#fff}
+  .noprint{display:none}
+  .sheet{margin:0;width:auto;min-height:0;padding:6mm 10mm}
+  .doc-head{margin-bottom:.5rem}
+  .terms{margin-top:.4rem}
+  .doc-foot{margin-top:.5rem}
+  body:not(.print) .top,body:not(.print) .navwrap,body:not(.print) .actions,body:not(.print) .filters button{display:none}
+  body:not(.print) .shell{display:block}
+}
+
+/* الموبايل (متابعة المالك) */
+@media screen and (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .navwrap{border-inline-end:0;border-bottom:1px solid var(--line)}
+  .navwrap>summary{display:block;padding:.6rem 1rem;font-weight:700;cursor:pointer}
+  nav{position:static;padding-top:0}
+  .cols2,.cols2.wide1,.dash{grid-template-columns:1fr}
+  main{padding:.8rem}
+  .sheet{width:auto;padding:6mm}
+  .doc-grid,.two{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.qa{display:flex;gap:.6rem;flex-wrap:wrap;font-size:.82rem}
+.quickadd{font-weight:600;text-decoration:none}
+.quickadd:hover{text-decoration:underline}
+
+.demo-banner{background:#FEF5E0;color:#6B4600;border-bottom:1px solid #EBCB86;padding:.45rem 1rem;font-size:.88rem;display:flex;gap:.6rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.demo-banner button{min-height:1.9rem;padding:.2rem .6rem;font-size:.85rem}
+.dnav{display:flex;flex-direction:row;position:static;top:auto;gap:.2rem;background:var(--surface);border-bottom:1px solid var(--line);padding:0 .6rem;overflow-x:auto}
+.dnav a{padding:.65rem .8rem;text-decoration:none;color:var(--ink);border-bottom:3px solid transparent;border-inline-start:0;white-space:nowrap;background:none}
+.dnav a.cur{border-bottom-color:var(--brand);font-weight:700;color:var(--brand-dark);background:none}
+body.print .navwrap{display:none}
+body.print .shell{display:block}
+body.print .top,body.print .dnav,body.print .demo-banner{display:none}
+body.print #main{max-width:none;padding:0}
+@media (max-width:700px){
+  .dnav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:5;border-top:1px solid var(--line);border-bottom:0;justify-content:space-around;padding:0 0 env(safe-area-inset-bottom)}
+  .dnav a{font-size:.82rem;padding:.7rem .35rem;border-bottom:0;border-top:3px solid transparent}
+  .dnav a.cur{border-top-color:var(--brand)}
+  #main{padding:.7rem}
+}
+@media print{.printbar{display:none}}
+</style>
+</head><body>
+<header class="top"><span class="brand"><span class="mark">SH</span>المتحده SH للنقل</span><span class="role">نسخة تجريبية</span></header>
+<div class="demo-banner"><span>نسخة تجريبية ببيانات وهمية. البيانات تحفظ على هذا الجهاز فقط ولا ترسل لأي مكان.</span><button type="button" id="reset">إعادة البيانات</button></div>
+<div class="shell"><details class="navwrap" open><summary>القائمة</summary><nav id="snav" aria-label="القائمة الرئيسية"></nav></details>
+<main id="main"></main></div>
+<script>
+/* qrcode-generator 2.0.4 - Copyright (c) 2009 Kazuhiko Arase - MIT License */
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
+<script>
+/* النسخة التجريبية - المتحده SH. تعمل بدون سيرفر وبدون إنترنت على الأندرويد والآيفون والكمبيوتر.
+   كل البيانات وهمية وتحفظ على نفس الجهاز فقط. لا يُستخدم innerHTML مع أي بيانات (حماية XSS). */
+(function () {
+  "use strict";
+  var KEY = "sh_demo_v1";
+  var store = (function () {
+    var mem = null;
+    return {
+      get: function () { try { var v = localStorage.getItem(KEY); return v ? JSON.parse(v) : mem; } catch (e) { return mem; } },
+      set: function (v) { mem = v; try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
+      clear: function () { mem = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+    };
+  })();
+
+  // ---------- بيانات وهمية ----------
+  function seed() {
+    var trucks = [], drivers = [], i;
+    var makes = ["مرسيدس أكتروس", "مان TGS", "فولفو FH", "سكانيا R", "مرسيدس أكسور"];
+    var names = ["محمد عبد الله", "أحمد سعيد", "محمود فتحي", "علي حسن", "إبراهيم كمال", "سيد رجب", "حسام عادل", "ياسر نبيل", "عمرو شوقي", "خالد منصور"];
+    for (i = 1; i <= 10; i++) {
+      trucks.push({ id: i, code: "TR-" + (i < 10 ? "0" : "") + i, plate: "ن ق ل " + (1200 + i * 7), kind: i <= 6 ? "رأس جرار" : "نقل كبير",
+        make: makes[i % 5], fl: 40 + (i % 4), fe: 27 + (i % 3), vkm: 2.5, fixed: 560000 + i * 8000, plan: 100000, status: "متاحة" });
+      drivers.push({ id: i, code: "", name: names[i - 1], allowance: 400 });
+    }
+    drivers.forEach(function (d) { d.code = "DRV-" + ("00" + d.id).slice(-3); });
+    var customers = [
+      { id: 1, code: "CUS-0001", name: "شركة الأسمنت الوطنية", phone: "0223456789", address: "العاشر من رمضان - المنطقة الصناعية A1", wht: true },
+      { id: 2, code: "CUS-0002", name: "مصانع الحديد والصلب", phone: "0623334455", address: "السويس - عتاقة", wht: true },
+      { id: 3, code: "CUS-0003", name: "شركة الصوامع والتخزين", phone: "0572223344", address: "دمياط - الميناء", wht: true },
+      { id: 4, code: "CUS-0004", name: "مؤسسة النيل للمقاولات", phone: "01001234567", address: "6 أكتوبر - الحي المتميز", wht: false }];
+    var routes = [
+      { id: 1, code: "RT-001", from: "ميناء الإسكندرية", to: "العاشر من رمضان", km: 200, back: 200, toll: 600, price: 12000, cust: 1 },
+      { id: 2, code: "RT-002", from: "السويس", to: "القاهرة", km: 135, back: 135, toll: 400, price: 8500, cust: 2 },
+      { id: 3, code: "RT-003", from: "ميناء دمياط", to: "مدينة السادات", km: 230, back: 230, toll: 650, price: 13500, cust: 3 },
+      { id: 4, code: "RT-004", from: "العين السخنة", to: "6 أكتوبر", km: 160, back: 160, toll: 500, price: 10000, cust: 4 },
+      { id: 5, code: "RT-005", from: "أسيوط", to: "القاهرة", km: 375, back: 375, toll: 900, price: 19500, cust: 1 }];
+    var trips = [], seq = 0, today = new Date();
+    for (i = 0; i < 34; i++) {
+      var d = new Date(today.getTime() - (i * 1.6 + 1) * 86400000);
+      var r = routes[i % 5], t = trucks[i % 10], dr = drivers[(i + 3) % 10];
+      var odo = 150000 + i * 900;
+      var extra = (i % 4) * 12;
+      var st = i < 2 ? "في الطريق" : i < 4 ? "تم التسليم" : i < 12 ? "مغلقة" : "مفوترة";
+      seq++;
+      trips.push(calc({ id: seq, code: "TRP-" + d.getFullYear() + "-" + ("0000" + seq).slice(-5), date: iso(d), status: st,
+        cust: r.cust, route: r.id, truck: t.id, driver: dr.id, from: r.from, to: r.to, cargo: ["أسمنت", "حديد تسليح", "قمح", "رمل", "حاويات"][i % 5],
+        weight: 30 + (i % 10), odoStart: odo, odoEnd: st === "في الطريق" ? null : odo + r.km + r.back + extra, loaded: r.km,
+        liters: st === "في الطريق" ? null : Math.round((r.km * t.fl + (r.back + extra) * t.fe) / 100 * (1 + (i % 3) / 20)),
+        toll: r.toll, allowance: 400, misc: (i % 3) * 50, price: r.price, receipt: st !== "في الطريق" }, { trucks: trucks, routes: routes, fuel: 22.5 }));
+    }
+    trucks[0].status = "في رحلة"; trucks[1].status = "في رحلة"; trucks[7].status = "في الصيانة";
+    var invoices = [], inv = 0;
+    [1, 2, 3, 4].forEach(function (c) {
+      var its = trips.filter(function (t) { return t.status === "مفوترة" && t.cust === c; });
+      if (!its.length) return;
+      inv++;
+      var net = sum(its, "revenue"), cu = customers[c - 1];
+      invoices.push({ id: inv, code: "INV-" + today.getFullYear() + "-" + ("0000" + inv).slice(-5), date: iso(today), cust: c,
+        trips: its.map(function (t) { return t.id; }), net: net, vat: 0, wht: cu.wht ? round(net * 0.03) : 0, paid: inv % 2 ? net - (cu.wht ? round(net * 0.03) : 0) : 0 });
+    });
+    var receipts = invoices.filter(function (i) { return i.paid; }).map(function (i, n) {
+      return { id: n + 1, code: "RC-" + today.getFullYear() + "-" + ("0000" + (n + 1)).slice(-5), date: iso(today), cust: i.cust, inv: i.code,
+        amount: i.paid, wht: i.wht, method: n % 2 ? "إنستاباي" : "تحويل بنكي", status: "محصل" };
+    });
+    receipts.push({ id: receipts.length + 1, code: "RC-" + today.getFullYear() + "-" + ("0000" + (receipts.length + 1)).slice(-5), date: iso(today),
+      cust: 2, inv: "—", amount: 50000, wht: 0, method: "شيك", status: "تحت التحصيل" });
+    return { v: 2, fuel: 22.5, trucks: trucks, drivers: drivers, customers: customers, routes: routes, trips: trips, invoices: invoices,
+      receipts: receipts, seq: seq };
+  }
+
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function round(v) { return Math.round(v * 100) / 100; }
+  function sum(a, k) { return a.reduce(function (s, x) { return s + (+x[k] || 0); }, 0); }
+  function money(v) { return (+v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function int(v) { return (+v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+  function pct(v) { return (+v || 0).toFixed(1) + "%"; }
+  function byId(a, id) { for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+
+  // نفس معادلة السيستم الأصلي
+  function calc(t, D) {
+    var truck = byId(D.trucks, t.truck), route = byId(D.routes, t.route);
+    var loaded = +t.loaded || (route ? route.km : 0);
+    var total = (t.odoStart != null && t.odoEnd != null) ? t.odoEnd - t.odoStart : loaded + (route ? route.back : 0);
+    if (total < loaded) total = loaded;
+    var empty = total - loaded;
+    var fuel, est = false;
+    if (t.liters != null && t.liters !== "") fuel = t.liters * D.fuel;
+    else { fuel = (loaded * truck.fl + empty * truck.fe) / 100 * D.fuel; est = true; }
+    var direct = fuel + (+t.toll || 0) + (+t.allowance || 0) + (+t.misc || 0);
+    var vari = truck.vkm * total, fixed = truck.fixed / truck.plan * total, cost = direct + vari + fixed;
+    var rev = +t.price || 0;
+    t.total = total; t.empty = empty; t.loaded = loaded; t.fuelCost = round(fuel); t.fuelEst = est; t.direct = round(direct);
+    t.vari = round(vari); t.fixed = round(fixed); t.cost = round(cost); t.revenue = rev; t.profit = round(rev - cost);
+    t.margin = rev ? (rev - cost) / rev * 100 : 0; t.cpk = total ? cost / total : 0;
+    return t;
+  }
+
+  var D = store.get();
+  if (!D || D.v !== 2) { D = seed(); store.set(D); }
+  function save() { store.set(D); }
+
+  // ---------- أدوات بناء الواجهة بأمان ----------
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "class") n.className = attrs[k];
+      else if (k === "on") for (var ev in attrs.on) n.addEventListener(ev, attrs.on[ev]);
+      else if (attrs[k] !== null && attrs[k] !== undefined && attrs[k] !== false) n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c === null || c === undefined) return; n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c))); });
+    return n;
+  }
+  function svg(tag, attrs, kids) {
+    var n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    (kids || []).forEach(function (c) { n.appendChild(c); });
+    return n;
+  }
+  function badge(s) {
+    var m = { "مخطط": "st-plan", "في الطريق": "st-run", "تم التسليم": "st-deliv", "مغلقة": "st-closed", "مفوترة": "st-done", "ملغاة": "st-cancel",
+      "متاحة": "st-done", "في رحلة": "st-run", "في الصيانة": "st-warn" };
+    return el("span", { "class": "badge " + (m[s] || "st-plan") }, [s]);
+  }
+  function table(head, rows, foot) {
+    return el("div", { "class": "tablewrap" }, [el("table", null, [
+      el("thead", null, [el("tr", null, head.map(function (h) { return el("th", null, [h]); }))]),
+      el("tbody", null, rows),
+      foot ? el("tfoot", null, [foot]) : null])]);
+  }
+  function td(v, cls) { return el("td", cls ? { "class": cls } : null, [v]); }
+  function panel(title, kids) { return el("section", { "class": "panel" }, [el("h2", null, [title])].concat(kids)); }
+  function kv(label, value) { return el("div", { "class": "kv" }, [el("span", null, [label]), el("b", null, [value])]); }
+
+  // ---------- الباركود ----------
+  var C128 = "212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(" ");
+  function code128(text) {
+    var vals = [104], i, chk = 104;
+    for (i = 0; i < text.length; i++) { vals.push(text.charCodeAt(i) - 32); chk += (i + 1) * (text.charCodeAt(i) - 32); }
+    vals.push(chk % 103, 106);
+    var x = 10, m = 2, rects = [];
+    vals.forEach(function (v) {
+      var bar = true;
+      C128[v].split("").forEach(function (w) { w = +w; if (bar) rects.push(svg("rect", { x: x * m, y: 0, width: w * m, height: 60 })); x += w; bar = !bar; });
+    });
+    var W = (x + 10) * m;
+    return svg("svg", { viewBox: "0 0 " + W + " 60", width: W, height: 60, "class": "c128" }, [svg("rect", { width: W, height: 60, fill: "#fff" }), svg("g", { fill: "#000" }, rects)]);
+  }
+  function qr(text) {
+    var q = qrcode(0, "M"); q.addData(text); q.make();
+    var n = q.getModuleCount(), b = 4, d = "", y, x;
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (q.isDark(y, x)) d += "M" + (x + b) + "," + (y + b) + "h1v1h-1z";
+    var dim = n + 2 * b;
+    return svg("svg", { viewBox: "0 0 " + dim + " " + dim, width: 140, height: 140, "shape-rendering": "crispEdges", "class": "qr" },
+      [svg("rect", { width: dim, height: dim, fill: "#fff" }), svg("path", { d: d, fill: "#000" })]);
+  }
+
+  // ---------- الشاشات ----------
+  var main;
+  var NAV = [["dash", "لوحة التحكم"], ["التشغيل"], ["trips", "الرحلات"], ["new", "رحلة جديدة"],
+    ["البيانات الأساسية"], ["trucks", "الشاحنات"], ["drivers", "السائقين"], ["customers", "العملاء"], ["routes", "خطوط السير"],
+    ["الحسابات"], ["inv", "الفواتير"], ["rc", "سندات القبض"]];
+  function go(name, arg) { location.hash = name + (arg ? "/" + arg : ""); }
+  function render() {
+    var h = (location.hash || "#dash").slice(1).split("/");
+    var v = h[0], arg = h[1] || null;
+    main.textContent = "";
+    var curNav = { trip: "trips", print: "trips", deliv: "trips", add: arg }[v] || v;
+    document.querySelectorAll("#snav a").forEach(function (a) { a.className = a.getAttribute("data-v") === curNav ? "cur" : ""; });
+    var views = { dash: dash, trips: tripsList, trip: tripView, "new": tripForm, inv: invoices, rc: receiptsList, print: printTrip,
+      deliv: printDelivery, add: mdForm, trucks: mdList, drivers: mdList, customers: mdList, routes: mdList };
+    (views[v] || dash)(v === "trip" || v === "print" || v === "deliv" ? +arg : (MD[v] ? v : arg));
+    var nw = document.querySelector("details.navwrap");
+    if (nw && window.matchMedia("(max-width:900px)").matches) nw.removeAttribute("open");
+    window.scrollTo(0, 0);
+  }
+  function title(t, actions) { main.appendChild(el("div", { "class": "titlebar" }, [el("h1", null, [t]), el("div", { "class": "actions" }, actions || [])])); }
+
+  function monthStats(from, to) {
+    var a = D.trips.filter(function (t) { return t.date >= from && t.date <= to && t.status !== "في الطريق" && t.status !== "ملغاة"; });
+    var rev = sum(a, "revenue"), cost = sum(a, "cost"), km = sum(a, "total");
+    return { n: a.length, rev: rev, cost: cost, profit: rev - cost, margin: rev ? (rev - cost) / rev * 100 : 0, km: km,
+      empty: km ? sum(a, "empty") / km * 100 : 0, cpk: km ? cost / km : 0 };
+  }
+  function dash() {
+    title("لوحة التحكم", [el("a", { "class": "btn primary", href: "#new" }, ["إضافة رحلة"])]);
+    var t = new Date(), m1 = new Date(t.getFullYear(), t.getMonth(), 1), pe = new Date(m1.getTime() - 86400000), p1 = new Date(pe.getFullYear(), pe.getMonth(), 1);
+    var c = monthStats(iso(m1), iso(t)), p = monthStats(iso(p1), iso(pe));
+    var rows = [["عدد الرحلات", "n", int, 1], ["إجمالي الكيلومترات", "km", int, 1], ["نسبة العودة فاضي", "empty", pct, -1],
+      ["الإيراد", "rev", money, 1], ["التكلفة", "cost", money, -1], ["الربح", "profit", money, 1], ["هامش الربح", "margin", pct, 1], ["تكلفة الكيلومتر", "cpk", money, -1]]
+      .map(function (r) {
+        var diff = c[r[1]] - p[r[1]], cls = diff === 0 ? "" : ((diff > 0) === (r[3] > 0) ? "pos" : "neg");
+        return el("tr", null, [td(r[0]), td(r[2](c[r[1]]), "n"), td(r[2](p[r[1]]), "n"), td((diff > 0 ? "+" : "") + r[2](diff), "n " + cls)]);
+      });
+    var alerts = [];
+    var deliv = D.trips.filter(function (x) { return x.status === "تم التسليم"; }).length;
+    var closed = D.trips.filter(function (x) { return x.status === "مغلقة"; }).length;
+    if (deliv) alerts.push(["info", deliv + " رحلة تم تسليمها وتنتظر الإغلاق"]);
+    if (closed) alerts.push(["info", closed + " رحلة مغلقة تنتظر الفوترة"]);
+    alerts.push(["warn", "ترخيص الشاحنة TR-04 ينتهي خلال 18 يومًا"]);
+    alerts.push(["warn", "الشاحنة TR-08 في الصيانة"]);
+    main.appendChild(el("div", { "class": "dash" }, [
+      panel("تنبيهات تحتاج متابعة", [el("ul", { "class": "alerts" }, alerts.map(function (a) { return el("li", { "class": "al-" + a[0] }, [a[1]]); }))]),
+      panel("مؤشرات الشهر الحالي مقارنة بالسابق", [table(["المؤشر", "الحالي", "السابق", "التغير"], rows)]),
+      panel("حالة الأسطول", [table(["الشاحنة", "اللوحة", "الحالة"], D.trucks.map(function (k) {
+        return el("tr", null, [td(k.code, "code"), td(k.plate), el("td", null, [badge(k.status)])]); }))])]));
+  }
+  function tripsList() {
+    title("الرحلات", [el("a", { "class": "btn primary", href: "#new" }, ["إضافة رحلة"])]);
+    var rows = D.trips.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (t) {
+      return el("tr", null, [el("td", null, [el("a", { "class": "code", href: "#trip/" + t.id }, [t.code])]), td(t.date, "n"),
+        td(byId(D.customers, t.cust).name), td(t.from + " ← " + t.to), td(byId(D.trucks, t.truck).code, "code"), el("td", null, [badge(t.status)]),
+        td(money(t.revenue), "n"), td(money(t.cost), "n"), td(money(t.profit), "n" + (t.profit < 0 ? " neg" : "")), td(money(t.cpk), "n")]);
+    });
+    main.appendChild(table(["رقم الرحلة", "التاريخ", "العميل", "من ← إلى", "الشاحنة", "الحالة", "الإيراد", "التكلفة", "الربح", "تكلفة الكم"], rows));
+  }
+  var FLOW = { "مخطط": ["في الطريق"], "في الطريق": ["تم التسليم"], "تم التسليم": ["مغلقة"] };
+  var LABEL = { "في الطريق": "بدء الرحلة", "تم التسليم": "تسجيل التسليم", "مغلقة": "إغلاق الرحلة" };
+  function tripView(id) {
+    var t = byId(D.trips, id); if (!t) return go("trips");
+    title("الرحلة " + t.code, [el("a", { "class": "btn", href: "#print/" + t.id }, ["طباعة إذن النقل"]),
+      el("a", { "class": "btn", href: "#deliv/" + t.id }, ["إيصال استلام وتسليم الشحنة"])]);
+    var bar = el("div", { "class": "statusbar" }, (FLOW[t.status] || []).map(function (to) {
+      return el("button", { "class": "primary", type: "button", on: { click: function () {
+        if (to === "تم التسليم") { t.odoEnd = t.odoEnd || t.odoStart + t.loaded * 2; t.receipt = true; }
+        if (to === "مغلقة" && !t.receipt) { alert("لا يمكن الإغلاق قبل استلام إيصال الاستلام"); return; }
+        t.status = to; calc(t, D); save(); render(); } } }, [LABEL[to]]);
+    }));
+    var info = el("div", { "class": "kvs" }, [kv("الحالة", badge(t.status)), kv("التاريخ", t.date), kv("العميل", byId(D.customers, t.cust).name),
+      kv("من ← إلى", t.from + " ← " + t.to), kv("الشاحنة", byId(D.trucks, t.truck).code + " - " + byId(D.trucks, t.truck).plate),
+      kv("السائق", byId(D.drivers, t.driver).name), kv("البضاعة والوزن", t.cargo + " — " + t.weight + " طن"),
+      kv("إجمالي كم / محمّل / العودة فاضي", int(t.total) + " / " + int(t.loaded) + " / " + int(t.empty))]);
+    var costs = [["السولار" + (t.fuelEst ? " (تقدير)" : ""), t.fuelCost], ["الكارتة", t.toll], ["بدل المبيت", t.allowance], ["نثريات", t.misc],
+      ["إجمالي المصروفات المباشرة", t.direct], ["كاوتش وصيانة وزيوت", t.vari], ["نصيب التكاليف الثابتة", t.fixed], ["إجمالي التكلفة", t.cost]];
+    var res = el("div", { "class": "kvs" }, [kv("الإيراد", money(t.revenue)), kv("التكلفة", money(t.cost)), kv("الربح", money(t.profit)),
+      kv("هامش الربح", pct(t.margin)), kv("تكلفة الكيلومتر", money(t.cpk)), kv("تكلفة الكم المحمّل", money(t.loaded ? t.cost / t.loaded : 0))]);
+    main.appendChild(bar);
+    main.appendChild(el("div", { "class": "cols2" }, [panel("بيانات الرحلة", [info]),
+      panel("تكلفة الرحلة", [el("table", null, [el("tbody", null, costs.map(function (c, i) { return el("tr", { "class": i === 4 || i === 7 ? "sub" : null }, [td(c[0]), td(money(c[1]), "n")]); }))])]),
+      panel("النتيجة", [res])]));
+  }
+  function field(label, input) { return el("div", { "class": "field" }, [el("label", null, [label]), input]); }
+  function select(name, items) {
+    return el("select", { name: name, required: "required" }, [el("option", { value: "" }, ["— اختر —"])].concat(items.map(function (i) { return el("option", { value: i[0] }, [i[1]]); })));
+  }
+  // ---------- البيانات الأساسية ----------
+  var MD = {
+    customers: { title: "العملاء", one: "عميل", prefix: "CUS-", width: 4,
+      fields: [["name", "اسم العميل", "text", true], ["phone", "التليفون", "tel"], ["address", "العنوان", "text"], ["wht", "يخصم 3% من المنبع", "check"]],
+      cols: [["code", "الكود"], ["name", "الاسم"], ["phone", "التليفون"], ["address", "العنوان"]] },
+    trucks: { title: "الشاحنات", one: "شاحنة", prefix: "TR-", width: 2,
+      fields: [["plate", "رقم اللوحة", "text", true], ["kind", "النوع", ["رأس جرار", "نقل كبير"], true], ["make", "الماركة والموديل", "text"],
+        ["fl", "سولار محمّل (لتر/100 كم)", "number", true, 42], ["fe", "سولار العودة فاضي (لتر/100 كم)", "number", true, 28],
+        ["vkm", "كاوتش وصيانة وزيوت (جنيه/كم)", "number", true, 2.5], ["fixed", "التكاليف الثابتة السنوية", "number", true, 600000],
+        ["plan", "الكيلومترات السنوية المخططة", "number", true, 100000]],
+      cols: [["code", "الكود"], ["plate", "اللوحة"], ["kind", "النوع"], ["make", "الماركة"], ["status", "الحالة"]] },
+    drivers: { title: "السائقين", one: "سائق", prefix: "DRV-", width: 3,
+      fields: [["name", "اسم السائق", "text", true], ["phone", "الموبايل", "tel"], ["allowance", "بدل المبيت للرحلة", "number", true, 400]],
+      cols: [["code", "الكود"], ["name", "الاسم"], ["phone", "الموبايل"], ["allowance", "بدل المبيت"]] },
+    routes: { title: "خطوط السير", one: "خط سير", prefix: "RT-", width: 3,
+      fields: [["from", "من (مكان الاستلام)", "text", true], ["to", "إلى (مكان التسليم)", "text", true], ["km", "المسافة محمّل (كم)", "number", true],
+        ["back", "مسافة العودة فاضي (كم)", "number", true], ["toll", "الكارتة المتوقعة", "number", false, 0], ["price", "سعر الرحلة", "number", true]],
+      cols: [["code", "الكود"], ["from", "من"], ["to", "إلى"], ["km", "كم"], ["price", "السعر"]] }
+  };
+  var draft = null, returnTo = null;
+  function mdList(key) {
+    var m = MD[key];
+    title(m.title, [el("a", { "class": "btn primary", href: "#add/" + key }, ["إضافة " + m.one])]);
+    main.appendChild(table(m.cols.map(function (c) { return c[1]; }), D[key].map(function (r) {
+      return el("tr", null, m.cols.map(function (c) {
+        var v = r[c[0]];
+        if (c[0] === "status") return el("td", null, [badge(v || "متاحة")]);
+        if (c[0] === "code") return td(v, "code");
+        if (typeof v === "number") return td(c[0] === "km" ? int(v) : money(v), "n");
+        return td(v == null || v === "" ? "—" : v);
+      }));
+    })));
+  }
+  function mdForm(key) {
+    var m = MD[key]; if (!m) return go("dash");
+    title("إضافة " + m.one, [el("a", { "class": "btn", href: "#" + (returnTo || key) }, ["رجوع"])]);
+    var inputs = m.fields.map(function (fd) {
+      var inp;
+      if (Array.isArray(fd[2])) inp = el("select", { name: fd[0] }, fd[2].map(function (o) { return el("option", { value: o }, [o]); }));
+      else if (fd[2] === "check") inp = el("label", { "class": "check" }, [el("input", { type: "checkbox", name: fd[0], checked: "checked" }), " نعم"]);
+      else inp = el("input", { name: fd[0], type: fd[2], value: fd[4] != null ? fd[4] : null, dir: fd[2] === "text" ? null : "ltr",
+        min: fd[2] === "number" ? "0" : null, step: fd[2] === "number" ? "0.01" : null, maxlength: fd[2] === "number" ? null : "120" });
+      return field(fd[1] + (fd[3] ? " *" : ""), inp);
+    });
+    var f = el("form", { "class": "form", novalidate: "novalidate" }, [el("div", { "class": "grid" }, inputs), el("p", { "class": "ferr", id: "err" }),
+      el("div", { "class": "formbar" }, [el("button", { type: "submit", "class": "primary" }, ["حفظ"])])]);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var rec = {}, bad = null;
+      m.fields.forEach(function (fd) {
+        var inp = f.elements[fd[0]];
+        if (fd[2] === "check") { rec[fd[0]] = inp.checked; return; }
+        var v = String(inp.value).trim().slice(0, 120);
+        if (fd[3] && v === "") bad = bad || fd[1];
+        if (fd[2] === "number") { v = v === "" ? 0 : +v; if (isNaN(v) || v < 0) bad = bad || fd[1]; }
+        rec[fd[0]] = v;
+      });
+      if (bad) { document.getElementById("err").textContent = "راجع الحقل: " + bad; return; }
+      var list = D[key], id = list.reduce(function (x, r) { return Math.max(x, r.id); }, 0) + 1;
+      rec.id = id; rec.code = m.prefix + ("0000" + id).slice(-m.width);
+      if (key === "trucks") rec.status = "متاحة";
+      if (key === "routes") rec.cust = 0;
+      list.push(rec); save();
+      if (returnTo) { var r = returnTo; returnTo = null; go(r); } else go(key);
+    });
+    main.appendChild(f);
+  }
+  function quick(key, form) {
+    return el("a", { "class": "quickadd", href: "#add/" + key, on: { click: function () {
+      draft = {}; Array.prototype.forEach.call(form.elements, function (x) { if (x.name) draft[x.name] = x.value; }); returnTo = "new";
+    } } }, ["+ إضافة " + MD[key].one]);
+  }
+  function tripForm() {
+    title("رحلة جديدة");
+    var f = el("form", { "class": "form", novalidate: "novalidate" });
+    var sel = function (label, name, key, items) {
+      return el("div", { "class": "field" }, [el("label", null, [label + " *"]), select(name, items), el("span", { "class": "qa" }, [quick(key, f)])]);
+    };
+    f.appendChild(el("div", { "class": "grid" }, [
+        field("التاريخ", el("input", { type: "date", name: "date", value: iso(new Date()), required: "required" })),
+        sel("العميل", "cust", "customers", D.customers.map(function (c) { return [c.id, c.code + " - " + c.name]; })),
+        sel("خط السير", "route", "routes", D.routes.map(function (r) { return [r.id, r.code + " - " + r.from + " ← " + r.to]; })),
+        sel("الشاحنة", "truck", "trucks", D.trucks.map(function (t) { return [t.id, t.code + " - " + t.plate]; })),
+        sel("السائق", "driver", "drivers", D.drivers.map(function (d) { return [d.id, d.code + " - " + d.name]; })),
+        field("اسم المستلم", el("input", { name: "consignee", maxlength: "80" })),
+        field("تليفون المستلم", el("input", { name: "cphone", type: "tel", maxlength: "15", dir: "ltr" })),
+        field("نوع البضاعة", el("input", { name: "cargo", maxlength: "60" })),
+        field("الوزن (طن)", el("input", { name: "weight", type: "number", min: "0", max: "200", step: "0.01", dir: "ltr" })),
+        field("عداد البداية", el("input", { name: "odo", type: "number", min: "0", step: "1", dir: "ltr" })),
+        field("سعر الرحلة (جنيه)", el("input", { name: "price", type: "number", min: "0", step: "0.01", dir: "ltr", placeholder: "من خط السير إن تُرك فارغًا" }))]));
+    f.appendChild(el("p", { "class": "ferr", id: "err" }));
+    f.appendChild(el("div", { "class": "formbar" }, [el("button", { type: "submit", "class": "primary" }, ["حفظ الرحلة"])]));
+    if (draft) { Object.keys(draft).forEach(function (k) { if (f.elements[k]) f.elements[k].value = draft[k]; }); draft = null; }
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var g = function (n) { return f.elements[n].value.trim(); };
+      if (!g("cust") || !g("route") || !g("truck") || !g("driver") || !g("date")) { document.getElementById("err").textContent = "اختر العميل وخط السير والشاحنة والسائق."; return; }
+      var w = g("weight") === "" ? 0 : +g("weight");
+      if (isNaN(w) || w < 0 || w > 200) { document.getElementById("err").textContent = "الوزن غير صالح."; return; }
+      var r = byId(D.routes, +g("route")), t = byId(D.trucks, +g("truck"));
+      D.seq++;
+      var trip = calc({ id: D.seq, code: "TRP-" + g("date").slice(0, 4) + "-" + ("0000" + D.seq).slice(-5), date: g("date"), status: "مخطط",
+        cust: +g("cust"), route: r.id, truck: t.id, driver: +g("driver"), from: r.from, to: r.to, cargo: g("cargo").slice(0, 60) || "—",
+        weight: w, odoStart: g("odo") === "" ? null : +g("odo"), odoEnd: null, loaded: r.km, liters: null, toll: r.toll, allowance: 400, misc: 0,
+        consignee: g("consignee").slice(0, 80), cphone: g("cphone").slice(0, 15),
+        price: g("price") === "" ? r.price : Math.max(0, +g("price") || 0), receipt: false }, D);
+      D.trips.push(trip); save(); go("trip", trip.id);
+    });
+    main.appendChild(f);
+  }
+  function invoices() {
+    title("الفواتير");
+    main.appendChild(el("div", { "class": "flash info" }, ["الشركة غير مسجلة في ضريبة القيمة المضافة: الفواتير بدون ضريبة، والعميل يخصم 3% من المنبع."]));
+    main.appendChild(table(["رقم الفاتورة", "التاريخ", "العميل", "الرحلات", "الصافي", "خصم منبع", "المحصل", "المتبقي"], D.invoices.map(function (i) {
+      var bal = i.net - i.paid - (i.paid ? i.wht : 0);
+      return el("tr", null, [td(i.code, "code"), td(i.date, "n"), td(byId(D.customers, i.cust).name), td(i.trips.length, "n"), td(money(i.net), "n"),
+        td(money(i.wht), "n"), td(money(i.paid), "n"), td(money(bal), "n")]); })));
+  }
+  function receiptsList() {
+    title("سندات القبض");
+    main.appendChild(el("div", { "class": "flash info" }, ["الشيك والآجل يسجلان «تحت التحصيل» ولا يخفضان رصيد العميل حتى تأكيد التحصيل."]));
+    main.appendChild(table(["رقم السند", "التاريخ", "العميل", "الفاتورة", "المبلغ", "خصم منبع", "طريقة الدفع", "الحالة"], (D.receipts || []).map(function (r) {
+      return el("tr", null, [td(r.code, "code"), td(r.date, "n"), td(byId(D.customers, r.cust).name), td(r.inv, "code"), td(money(r.amount), "n"),
+        td(money(r.wht), "n"), td(r.method), el("td", null, [el("span", { "class": "badge " + (r.status === "محصل" ? "st-done" : "st-warn") }, [r.status])])]);
+    })));
+  }
+  function sheet(titleText, kids) {
+    document.body.className = "print";
+    main.appendChild(el("div", { "class": "printbar" }, [el("button", { type: "button", on: { click: function () { window.print(); } } }, ["طباعة"]), " ",
+      el("button", { type: "button", on: { click: function () { document.body.className = ""; history.back(); } } }, ["رجوع"])]));
+    main.appendChild(el("article", { "class": "sheet" }, [
+      el("header", { "class": "doc-head" }, [el("div", { "class": "doc-co" }, ["المتحده SH للنقل (نسخة تجريبية)"]), el("div", { "class": "doc-title" }, [titleText])])]
+      .concat(kids).concat([el("footer", { "class": "doc-foot" }, [el("span", null, ["نسخة تجريبية - بيانات وهمية"]),
+        el("span", { "class": "dev", dir: "ltr" }, ["System by KAYAN CO."])])])));
+  }
+  function places(t) {
+    return el("div", { "class": "two locs" }, [["مكان الاستلام (التحميل)", t.from], ["مكان التسليم", t.to]].map(function (pl) {
+      return el("div", { "class": "locbox" }, [el("b", null, [pl[0]]),
+        qr("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(pl[1] + " مصر")),
+        el("div", { "class": "small" }, [pl[1]]), el("div", { "class": "muted small" }, ["امسح لفتح المكان على الخريطة"])]);
+    }));
+  }
+  function docTable(rows) {
+    return el("table", { "class": "doc" }, [el("tbody", null, rows.map(function (r) { return el("tr", null, [el("th", null, [r[0]]), td(r[1] == null || r[1] === "" ? "………" : r[1])]); }))]);
+  }
+  function printDelivery(id) {
+    var t = byId(D.trips, id); if (!t) return go("trips");
+    var c = byId(D.customers, t.cust), k = byId(D.trucks, t.truck), d = byId(D.drivers, t.driver);
+    var signRows = function (rows) { return el("table", { "class": "doc" }, [el("tbody", null, rows.map(function (r) { return el("tr", null, [el("th", null, [r]), el("td", { "class": "tall" })]); }))]); };
+    sheet("إيصال استلام وتسليم شحنة", [
+      el("div", { "class": "doc-grid" }, [docTable([["رقم الرحلة / إذن النقل", t.code], ["التاريخ", t.date], ["من ← إلى", t.from + " ← " + t.to],
+        ["الشاحنة", k.code + " — لوحة " + k.plate], ["السائق", d.name + " — " + (d.phone || "")]]),
+        el("div", { "class": "codes" }, [qr("SH-DEMO|" + t.code), code128(t.code), el("div", { "class": "small", dir: "ltr" }, [t.code])])]),
+      el("div", { "class": "two" }, [
+        el("section", null, [el("h3", null, ["بيانات الشاحن"]), docTable([["الاسم", c.name], ["التليفون", c.phone], ["العنوان", c.address]])]),
+        el("section", null, [el("h3", null, ["بيانات المستلم"]), docTable([["الاسم", t.consignee], ["التليفون", t.cphone], ["العنوان", t.to]])])]),
+      el("h3", null, ["بيانات الشحنة"]), docTable([["نوع البضاعة", t.cargo], ["الوزن (طن)", t.weight]]),
+      places(t),
+      el("div", { "class": "two" }, [
+        el("section", null, [el("h3", null, ["أولًا: الاستلام من الشاحن"]), signRows(["تاريخ ووقت التحميل", "الشاحن: الاسم والتوقيع والختم", "السائق: الاسم والتوقيع"])]),
+        el("section", null, [el("h3", null, ["ثانيًا: التسليم للمستلم"]), signRows(["تاريخ ووقت التسليم", "حالة البضاعة: سليمة / نواقص / تلفيات", "المستلم: الاسم والتوقيع والختم"])])]),
+      el("p", { "class": "terms" }, ["يقر المستلم باستلام البضاعة الموضحة أعلاه بالحالة المدونة. أي نواقص أو تلفيات يجب تدوينها في هذا الإيصال وقت التسليم."])]);
+  }
+  function printTrip(id) {
+    var t = byId(D.trips, id); if (!t) return go("trips");
+    sheet("إذن نقل", [
+      el("div", { "class": "doc-grid" }, [docTable([["رقم إذن النقل", t.code], ["التاريخ", t.date], ["العميل", byId(D.customers, t.cust).name], ["من", t.from], ["إلى", t.to],
+        ["الشاحنة", byId(D.trucks, t.truck).code + " - " + byId(D.trucks, t.truck).plate], ["السائق", byId(D.drivers, t.driver).name],
+        ["نوع البضاعة", t.cargo], ["الوزن (طن)", t.weight], ["عداد البداية", t.odoStart != null ? int(t.odoStart) : ""]]),
+        el("div", { "class": "codes" }, [qr("SH-DEMO|" + t.code + "|" + t.date), code128(t.code), el("div", { "class": "small", dir: "ltr" }, [t.code])])]),
+      places(t),
+      el("h3", null, ["إيصال الاستلام"]),
+      el("table", { "class": "doc sign" }, [el("tbody", null, [el("tr", null, [el("th", null, ["اسم المستلم"]), td(""), el("th", null, ["التوقيع"]), td("")])])])]);
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    main = document.getElementById("main");
+    var nav = document.getElementById("snav");
+    NAV.forEach(function (n) {
+      nav.appendChild(n.length === 1 ? el("div", { "class": "nav-group" }, [n[0]]) : el("a", { href: "#" + n[0], "data-v": n[0] }, [n[1]]));
+    });
+    document.getElementById("reset").addEventListener("click", function () {
+      if (confirm("إعادة البيانات الوهمية للوضع الأصلي؟")) { store.clear(); D = seed(); save(); go("dash"); render(); }
+    });
+    window.addEventListener("hashchange", function () { if (!/^#(print|deliv)/.test(location.hash)) document.body.className = ""; render(); });
+    render();
+  });
+})();
+
+</script>
+</body></html>
