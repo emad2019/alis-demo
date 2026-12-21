@@ -243,7 +243,15 @@ body.print #main{max-width:none;padding:0}
 <div class="demo-banner"><span>نسخة تجريبية ببيانات وهمية. البيانات تحفظ على هذا الجهاز فقط ولا ترسل لأي مكان.</span><button type="button" id="reset">إعادة البيانات</button></div>
 <div class="shell"><details class="navwrap" open><summary>القائمة</summary><nav id="snav" aria-label="القائمة الرئيسية"></nav></details>
 <main id="main"></main></div>
-<script>window.LIVE_SYS="almotaheda-"</script><script>var supabase = (function(e) {
+<script>window.KAYAN_SIGN={login:[],docs:[".sheet"]}</script><script>/* توقيع KAYAN CO. على شاشات الدخول والمستندات المطبوعة. الإعداد: window.KAYAN_SIGN={login:['.selector'],docs:['.selector']} */
+(function(){var C=window.KAYAN_SIGN||{},L=(C.login||[]).join(','),Dc=(C.docs||[]).join(',');
+function p(n){return(n<10?'0':'')+n}function now(){var d=new Date();return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+var s=document.createElement('style');s.textContent='.kyn-sig{direction:ltr;text-align:center;font:600 11px/1.4 system-ui,Arial,sans-serif;letter-spacing:.3px;opacity:.75;margin-top:10px}.kyn-sig.doc{opacity:1;color:#333;font-weight:500;font-size:10px;margin-top:8px;padding-top:4px;border-top:1px dashed #bbb}@media print{.kyn-sig.doc{color:#000}}';
+function run(){if(L)document.querySelectorAll(L).forEach(function(e){if(!e.querySelector(':scope>.kyn-sig')){var d=document.createElement('div');d.className='kyn-sig';d.textContent='System by KAYAN CO.';e.appendChild(d)}});
+ if(Dc)document.querySelectorAll(Dc).forEach(function(e){if(!e.querySelector(':scope>.kyn-sig')){var d=document.createElement('div');d.className='kyn-sig doc';d.textContent='System by KAYAN CO. — '+now();e.appendChild(d)}})}
+var q=0;function start(){document.head.appendChild(s);run();new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;run()})}).observe(document.body,{childList:true,subtree:true})}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start)})();
+</script><script>window.LIVE_SYS="almotaheda-"</script><script>var supabase = (function(e) {
   function t(e2, t2) {
     var n2 = {};
     for (var r2 in e2) Object.prototype.hasOwnProperty.call(e2, r2) && t2.indexOf(r2) < 0 && (n2[r2] = e2[r2]);
