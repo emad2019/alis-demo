@@ -1,0 +1,10 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ayragopspprkcyiwhgbz.supabase.co; font-src 'self'; connect-src 'self' https://ayragopspprkcyiwhgbz.supabase.co wss://ayragopspprkcyiwhgbz.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+/admin/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
