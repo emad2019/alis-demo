@@ -160,8 +160,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;borde
 <div class="login" id="login" hidden><form class="lgbox" id="lgForm" autocomplete="on"><img src="logo.png" alt="فطار الحبايب" class="lglogo"><h2>تسجيل الدخول</h2>
  <label class="f">البريد الإلكتروني<input id="lgEmail" type="email" required autocomplete="username"></label>
  <label class="f">كلمة المرور<input id="lgPass" type="password" required autocomplete="current-password"></label>
- <div class="lgmsg" id="lgMsg" role="alert"></div><button class="btn pri" id="lgBtn">دخول</button>
- <div class="kayan">System by KAYAN CO.</div></form></div>
+ <div class="lgmsg" id="lgMsg" role="alert"></div><button class="btn pri" id="lgBtn">دخول</button></form></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="md" id="md"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -370,7 +369,7 @@ function receipt(m,who){const sh=mealShares(m),{b,fund}=balAfter(m),low=S.cfg.lo
   <div class="rbal${b[who]<low?' low':''}">رصيده بعد الفطار: ${esc(r2(b[who]))} ج</div>`}
  return`<div class="paper"><div class="rcpt" id="rcpt"><img src="logo.png" alt="" class="rlogo"><div class="rno">فاتورة رقم ${esc(m.no)}</div>
  ${kv('اليوم',w)}${kv('التاريخ',dt)}${kv('الساعة',t12(m.time))}${kv('جاب الفطار',m.buyer?name(m.buyer):'')}${kv('ملاحظة',m.place)}
- ${body}<div class="rf">${who?'':`الصندوق بعد الفطار: ${esc(r2(fund))} ج`}<b>شكراً يا ${who?esc(name(who)):'حبايب'}</b></div><div class="rsign">System by KAYAN CO. — <span class="rsdt">${esc(stamp())}</span></div></div></div>`}
+ ${body}<div class="rf">${who?'':`الصندوق بعد الفطار: ${esc(r2(fund))} ج`}<b>شكراً يا ${who?esc(name(who)):'حبايب'}</b></div></div></div>`}
 function pbox(id,s,bal,low){return`<div class="pb${bal<low?' low':''}"><div class="tr"><b>${esc(name(id))}</b><span></span><b>${esc(r2(s.total))} ج</b></div>
  ${s.lines.map(l=>`<div class="pl"><span>• ${esc(l.t)}</span><span>${esc(r2(l.amt))}</span></div>`).join('')}<div class="pbal">رصيده بعد الفطار: ${esc(r2(bal))} ج</div></div>`}
 let rv={id:'',who:''};
