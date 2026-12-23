@@ -128,7 +128,7 @@
           el("td", null, App.perm("payments", "update") ? [App.btn("اتحصل", function () { set(x, "اتحصل"); }, "small primary"), " ", App.btn("مرتد", function () { set(x, "مرتد"); }, "small dangerbtn")] : [])]); });
       var total = pending.reduce(function (s, x) { return s + +x.amount; }, 0);
       App.page("الشيكات اللي لسه ما اتحصلتش", [App.link("#print/cheques", "طباعة القايمة", "btn")], [
-        el("p", { "class": "muted" }, ["الأوردر المدفوع بشيك يفضل مفتوح لحد ما الشيك يتحصل. التنبيه بيظهر للمدير والمحاسب قبل الميعاد بـ " + (App.cache.settings.cheque_alert_days || 3) + " أيام."]),
+        App.hint(["الأوردر المدفوع بشيك يفضل مفتوح لحد ما الشيك يتحصل. التنبيه بيظهر للمدير والمحاسب قبل الميعاد بـ " + (App.cache.settings.cheque_alert_days || 3) + " أيام."]),
         App.table(["الدفعة", "العميل", "رقم الشيك", "البنك", "المبلغ", "تاريخ التحصيل", "الباقي", ""], rows,
           el("tr", null, [el("td", { colspan: 4 }, ["الإجمالي (" + pending.length + " شيك)"]), App.td(C.money(total), "n"), el("td", { colspan: 3 })])),
         App.panel("آخر الشيكات المحصلة أو المرتدة", [App.table(["الدفعة", "العميل", "رقم الشيك", "المبلغ", "الحالة"], list.filter(function (x) { return x.cheque_status !== "تحت التحصيل"; }).slice(-20).reverse().map(function (x) {
@@ -155,7 +155,7 @@
       var m = C.modal("إضافة عربية", C.form(VEH_F, { kind: "جامبو", status: "متاحة", var_cost_km: 0, fixed_monthly: 0 }, function (d) {
         return App.api.insert("vehicles", d).then(function () { m.close(); C.toast("تمت إضافة العربية"); App.loadCache().then(App.render); }); }, "حفظ")); }, "primary")] : [];
     App.page("العربيات والصيانة", add, [App.table(["العربية", "الكود", "النوع", "انتهاء الترخيص", "جمالون", "الحالة"], rows),
-      el("p", { "class": "muted" }, ["تنبيه انتهاء الترخيص بيظهر للمدير ومدير الصيانة قبلها بـ " + (App.cache.settings.license_alert_days || 20) + " يوم."])]);
+      App.hint(["تنبيه انتهاء الترخيص بيظهر للمدير ومدير الصيانة قبلها بـ " + (App.cache.settings.license_alert_days || 20) + " يوم."])]);
   };
   App.vehicleMonth = function (v, month, events, outings, orders) {
     var ev = events.filter(function (e) { return e.ev_date.slice(0, 7) === month; });
@@ -297,7 +297,7 @@
             a.update("payroll_periods", { id: per.id }, { status: "معتمد", manager_note: note }).then(function () { C.toast("تم الاعتماد"); App.render(); }).catch(function (e) { C.toast(C.errMsg(e), "err"); }); }, "primary"));
         }
         App.page("المرتبات — " + month, actions, [mf, el("div", { "class": "statusbar" }, [App.badge(per.status), per.manager_note ? el("span", null, ["ملاحظة المدير: " + per.manager_note]) : null]),
-          el("p", { "class": "muted" }, ["المرتبات بالشهر. الخصومات والحوافز والعهد بتتسجل من شاشة كل موظف، وبعدين «تحديث المرتبات». المحاسب يحدد الخصم من العهدة ويقفل ويبعت للمدير."]),
+          App.hint(["المرتبات بالشهر. الخصومات والحوافز والعهد بتتسجل من شاشة كل موظف، وبعدين «تحديث المرتبات». المحاسب يحدد الخصم من العهدة ويقفل ويبعت للمدير."]),
           App.table(["الموظف", "الوظيفة", "المرتب", "الحوافز", "الخصومات", "رصيد العهدة", "خصم من العهدة", "الصافي"], rows,
             el("tr", null, [el("td", { colspan: 2 }, ["الإجمالي"]), App.td(C.money(T.b), "n"), App.td(C.money(T.i), "n"), App.td(C.money(T.d), "n"), el("td"), App.td(C.money(T.c), "n"), App.td(C.money(T.n), "n")]))]);
       });
@@ -378,14 +378,14 @@
       }, "primary");
       App.page("المستخدمين والصلاحيات", [add], [
         App.table(["الإيميل", "الاسم", "الصلاحية", "الحالة", "إدارة المستخدمين", ""], rows),
-        App.panel("الصلاحيات", [App.table(["الصلاحية", "تقدر تعمل إيه"], [
+        App.realRole !== "admin" ? null : App.panel("الصلاحيات", [App.table(["الصلاحية", "تقدر تعمل إيه"], [
           ["الأدمن", "كل حاجة، وإضافة المستخدمين وتعديلهم وحذفهم، وتعديل مصفوفة الصلاحيات، ويدي أي مستخدم صلاحية «إدارة المستخدمين»"],
           ["المالك / المدير", "يعتمد المرتبات أو يرفضها بملاحظة، ويضيف ويعدّل ويحذف العربيات، ويضيف المستخدمين ويحدد صلاحياتهم (ماعدا الأدمن)"],
           ["المحاسب", "حسابات العملاء والعربيات والسواقين، ويقفل المرتبات ويبعتها للمدير لاعتمادها"],
           ["مدير الصيانة", "العربيات، وتنبيهات التراخيص والزيت، ومشاكل العربيات"],
           ["مسؤول الحركة / خدمة العملاء", "يعمل الأوردرات ويبعتها للسواق على الواتساب، ويرفع الصور ويغيّر حالة الأوردر"]].map(function (x) { return el("tr", null, [App.td(x[0]), App.td(x[1])]); })),
           App.realRole === "admin" ? el("p", null, [App.link("#perms", "تعديل تفاصيل كل صلاحية من «مصفوفة الصلاحيات»")]) : null,
-          el("p", { "class": "muted" }, ["أي مستخدم جديد بيدخل بكلمة السر المؤقتة، والسيستم بيطلب منه يغيّرها أول مرة."])])]);
+          App.hint(["أي مستخدم جديد بيدخل بكلمة السر المؤقتة، والسيستم بيطلب منه يغيّرها أول مرة."])])]);
     });
   };
   // مصفوفة الصلاحيات: الأدمن بس يعدّلها، والتعديل بيتطبق في قاعدة البيانات نفسها
@@ -455,7 +455,7 @@
     var demoReset = App.api.mode === "demo" && App.realRole === "admin" && App.api.reset ? App.panel("النسخة التجريبية", [
       el("p", { "class": "muted" }, ["إرجاع كل البيانات التجريبية لأولها عند كل الأجهزة المتصلة (الأوردرات والمدفوعات والصلاحيات)."]),
       App.btn("إرجاع البيانات التجريبية لأولها", function () { if (C.confirm("إرجاع كل البيانات التجريبية لأولها عند كل الأجهزة؟")) { App.api.reset(); C.toast("تم إرجاع البيانات"); App.go("dash"); } }, "dangerbtn")]) : null;
-    App.page("الإعدادات والنسخ الاحتياطي", [], [f, App.panel("النسخ الاحتياطي", [el("p", { "class": "muted" }, ["نزّل نسخة كاملة من كل البيانات مرة في الأسبوع على الأقل، واحفظها في فولدر D:\\ALMOTAHEDA_SH\\backups. الصور نفسها بتفضل محفوظة في مخزن الصور."]), backup]), demoReset]);
+    App.page("الإعدادات والنسخ الاحتياطي", [], [f, App.panel("النسخ الاحتياطي", [App.hint(["نزّل نسخة كاملة من كل البيانات مرة في الأسبوع على الأقل، واحفظها في فولدر D:\\ALMOTAHEDA_SH\\backups. الصور نفسها بتفضل محفوظة في مخزن الصور."]), backup]), demoReset]);
   };
   App.exportBackup = function () {
     var tables = ["customers", "vehicles", "vehicle_events", "employees", "employee_salaries", "employee_moves", "payroll_periods", "payroll_lines", "outings", "orders", "order_photos",

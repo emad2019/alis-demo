@@ -108,6 +108,8 @@
     });
   };
   var refreshTimer = null;
+  // التوضيحات والشرح بتظهر للأدمن بس
+  App.hint = function (kids, cls) { return App.realRole === "admin" ? el("p", { "class": "muted " + (cls || "") }, kids) : null; };
   App.reloadPerms = function () {
     if (!App.me || App.realRole === "admin") return Promise.resolve();
     return App.api.list("role_perms", { eq: { role: App.realRole } }).then(function (rows) {
@@ -155,7 +157,7 @@
       var holder = el("div", null, [el("p", { "class": "muted" }, ["جاري تحميل المستخدمين..."])]);
       box.appendChild(holder);
       // الدخول باختيار الاسم من القائمة + كلمة السر. الإيميل مابيظهرش ومابيتطلبش
-      App.api.rpc("login_users").then(function (list) {
+      App.api.rpc("login_users", { p_all: !!W.SH_ADMIN_COPY }).then(function (list) {
         C.clear(holder);
         if (!list || !list.length) throw new Error("no users");
         var opts = list.map(function (u) { return [u.id, u.name + " — " + (App.ROLES[u.role] || u.role)]; });
@@ -169,7 +171,7 @@
         f.classList.add("auth"); f.elements.password.setAttribute("autocomplete", "current-password");
         try { var last = localStorage.getItem("sh_last_user"); if (last && list.some(function (u) { return u.id === last; })) f.elements.uid.value = last; } catch (e) {}
         holder.appendChild(f);
-        holder.appendChild(el("p", { "class": "muted small" }, ["نسيت كلمة السر؟ كلّم الأدمن أو المدير يعملك كلمة سر مؤقتة."]));
+        if (W.SH_ADMIN_COPY) holder.appendChild(el("p", { "class": "muted small" }, ["نسيت كلمة السر؟ الأدمن أو المدير يعمل كلمة سر مؤقتة من «المستخدمين والصلاحيات»."]));
       }).catch(function () {
         // احتياطي: لو قائمة المستخدمين مش متاحة، الدخول بالإيميل
         C.clear(holder);
@@ -246,7 +248,7 @@
       if (!me) return App.loginScreen();
       if (!me.active) { App.api.signOut(); return App.loginScreen("حسابك لسه ما اتفعّلش. اطلب من الأدمن يفعّله ويحدد صلاحيتك."); }
       App.me = me; App.realRole = me.role;
-      App.role = me.role === "admin" ? "manager" : me.role;
+      App.role = me.role === "admin" ? "manager" : me.role; W.SH_SHOW_HINTS = me.role === "admin";
       App.canUsers = me.role === "admin" || me.role === "manager" || !!me.can_manage_users;
       if (me.must_change_password && App.api.mode !== "demo") return App.firstPasswordScreen();
       return (me.role === "admin" ? Promise.resolve([]) : App.api.list("role_perms", { eq: { role: me.role } })).then(function (rows) {
@@ -629,7 +631,7 @@
           App.td(String(os.length), "n"), el("td", null, [App.btn("رسالة الواتساب", function () { App.whatsapp(x, os); }, "small")])]);
       });
       App.page("الطلعات ورسائل الواتساب", App.perm("orders", "insert") ? [App.link("#new-order", "أوردر جديد", "btn primary")] : [],
-        [el("p", { "class": "muted" }, ["الطلعة = العربية والسواق في مشوار واحد، وممكن يكون فيها أكتر من أوردر لأكتر من شركة بترتيب التسليم."]),
+        [App.hint(["الطلعة = العربية والسواق في مشوار واحد، وممكن يكون فيها أكتر من أوردر لأكتر من شركة بترتيب التسليم."]),
           App.table(["الطلعة", "التاريخ", "العربية", "السواق", "جمالون", "ترتيب التسليم", "الأوردرات", ""], rows)]);
     });
   };

@@ -103,7 +103,7 @@
       }
       grid.appendChild(C.el("div", { "class": "field" + (fd.wide ? " wide" : "") }, [
         C.el("label", { "for": id }, [fd.label, fd.req ? C.el("span", { "class": "reqmark" }, [" *"]) : null]), inp,
-        fd.help ? C.el("small", { "class": "help" }, [fd.help]) : null, C.el("span", { "class": "ferr", "data-err": fd.name })]));
+        fd.help && window.SH_SHOW_HINTS ? C.el("small", { "class": "help" }, [fd.help]) : null, C.el("span", { "class": "ferr", "data-err": fd.name })]));
     });
     f.appendChild(grid);
     if (extra) f.appendChild(extra);

@@ -2796,7 +2796,7 @@ window.SH_BRAND = {
       }
       grid.appendChild(C.el("div", { "class": "field" + (fd.wide ? " wide" : "") }, [
         C.el("label", { "for": id }, [fd.label, fd.req ? C.el("span", { "class": "reqmark" }, [" *"]) : null]), inp,
-        fd.help ? C.el("small", { "class": "help" }, [fd.help]) : null, C.el("span", { "class": "ferr", "data-err": fd.name })]));
+        fd.help && window.SH_SHOW_HINTS ? C.el("small", { "class": "help" }, [fd.help]) : null, C.el("span", { "class": "ferr", "data-err": fd.name })]));
     });
     f.appendChild(grid);
     if (extra) f.appendChild(extra);
@@ -3369,6 +3369,8 @@ window.SH_BRAND = {
     });
   };
   var refreshTimer = null;
+  // التوضيحات والشرح بتظهر للأدمن بس
+  App.hint = function (kids, cls) { return App.realRole === "admin" ? el("p", { "class": "muted " + (cls || "") }, kids) : null; };
   App.reloadPerms = function () {
     if (!App.me || App.realRole === "admin") return Promise.resolve();
     return App.api.list("role_perms", { eq: { role: App.realRole } }).then(function (rows) {
@@ -3413,17 +3415,34 @@ window.SH_BRAND = {
     } else {
       box.appendChild(el("h1", null, ["تسجيل الدخول"]));
       if (msg) box.appendChild(el("div", { "class": "flash err", role: "alert" }, [msg]));
-      var f = C.form([{ name: "email", label: "الإيميل", type: "email", req: true, maxlength: 120 },
-        { name: "password", label: "كلمة السر", type: "password", req: true, maxlength: 128 }], {}, function (d) {
-        return App.api.signIn(d.email, d.password).then(function () { return App.start(); });
-      }, "دخول");
-      f.classList.add("auth"); f.elements.email.setAttribute("autocomplete", "username"); f.elements.password.setAttribute("autocomplete", "current-password");
-      box.appendChild(f);
-      box.appendChild(App.btn("نسيت كلمة السر؟", function () {
-        var em = prompt("اكتب الإيميل المسجل، وهيوصلك رابط لتغيير كلمة السر (صالح لمدة قصيرة):");
-        if (!em) return;
-        App.api.resetPassword(em.trim()).then(function () { C.toast("لو الإيميل مسجل، هيوصلك رابط تغيير كلمة السر."); }).catch(function (e) { C.toast(C.errMsg(e), "err"); });
-      }, "linkbtn"));
+      var holder = el("div", null, [el("p", { "class": "muted" }, ["جاري تحميل المستخدمين..."])]);
+      box.appendChild(holder);
+      // الدخول باختيار الاسم من القائمة + كلمة السر. الإيميل مابيظهرش ومابيتطلبش
+      App.api.rpc("login_users", { p_all: !!W.SH_ADMIN_COPY }).then(function (list) {
+        C.clear(holder);
+        if (!list || !list.length) throw new Error("no users");
+        var opts = list.map(function (u) { return [u.id, u.name + " — " + (App.ROLES[u.role] || u.role)]; });
+        var f = C.form([{ name: "uid", label: "المستخدم", type: "select", req: true, opts: opts },
+          { name: "password", label: "كلمة السر", type: "password", req: true, maxlength: 128 }], {}, function (d) {
+          return App.api.rpc("login_email", { p_id: d.uid, p_password: d.password }).then(function (email) {
+            if (!email) throw new Error("كلمة السر غير صحيحة");
+            return App.api.signIn(email, d.password);
+          }).then(function () { try { localStorage.setItem("sh_last_user", d.uid); } catch (e) {} return App.start(); });
+        }, "دخول");
+        f.classList.add("auth"); f.elements.password.setAttribute("autocomplete", "current-password");
+        try { var last = localStorage.getItem("sh_last_user"); if (last && list.some(function (u) { return u.id === last; })) f.elements.uid.value = last; } catch (e) {}
+        holder.appendChild(f);
+        if (W.SH_ADMIN_COPY) holder.appendChild(el("p", { "class": "muted small" }, ["نسيت كلمة السر؟ الأدمن أو المدير يعمل كلمة سر مؤقتة من «المستخدمين والصلاحيات»."]));
+      }).catch(function () {
+        // احتياطي: لو قائمة المستخدمين مش متاحة، الدخول بالإيميل
+        C.clear(holder);
+        var f = C.form([{ name: "email", label: "الإيميل", type: "email", req: true, maxlength: 120 },
+          { name: "password", label: "كلمة السر", type: "password", req: true, maxlength: 128 }], {}, function (d) {
+          return App.api.signIn(d.email, d.password).then(function () { return App.start(); });
+        }, "دخول");
+        f.classList.add("auth"); f.elements.password.setAttribute("autocomplete", "current-password");
+        holder.appendChild(f);
+      });
     }
     box.appendChild(el("p", { "class": "kayan-login", dir: "ltr" }, ["System by KAYAN CO."]));
     root.appendChild(box);
@@ -3490,7 +3509,7 @@ window.SH_BRAND = {
       if (!me) return App.loginScreen();
       if (!me.active) { App.api.signOut(); return App.loginScreen("حسابك لسه ما اتفعّلش. اطلب من الأدمن يفعّله ويحدد صلاحيتك."); }
       App.me = me; App.realRole = me.role;
-      App.role = me.role === "admin" ? "manager" : me.role;
+      App.role = me.role === "admin" ? "manager" : me.role; W.SH_SHOW_HINTS = me.role === "admin";
       App.canUsers = me.role === "admin" || me.role === "manager" || !!me.can_manage_users;
       if (me.must_change_password && App.api.mode !== "demo") return App.firstPasswordScreen();
       return (me.role === "admin" ? Promise.resolve([]) : App.api.list("role_perms", { eq: { role: me.role } })).then(function (rows) {
@@ -3873,7 +3892,7 @@ window.SH_BRAND = {
           App.td(String(os.length), "n"), el("td", null, [App.btn("رسالة الواتساب", function () { App.whatsapp(x, os); }, "small")])]);
       });
       App.page("الطلعات ورسائل الواتساب", App.perm("orders", "insert") ? [App.link("#new-order", "أوردر جديد", "btn primary")] : [],
-        [el("p", { "class": "muted" }, ["الطلعة = العربية والسواق في مشوار واحد، وممكن يكون فيها أكتر من أوردر لأكتر من شركة بترتيب التسليم."]),
+        [App.hint(["الطلعة = العربية والسواق في مشوار واحد، وممكن يكون فيها أكتر من أوردر لأكتر من شركة بترتيب التسليم."]),
           App.table(["الطلعة", "التاريخ", "العربية", "السواق", "جمالون", "ترتيب التسليم", "الأوردرات", ""], rows)]);
     });
   };
@@ -4027,7 +4046,7 @@ window.SH_BRAND = {
           el("td", null, App.perm("payments", "update") ? [App.btn("اتحصل", function () { set(x, "اتحصل"); }, "small primary"), " ", App.btn("مرتد", function () { set(x, "مرتد"); }, "small dangerbtn")] : [])]); });
       var total = pending.reduce(function (s, x) { return s + +x.amount; }, 0);
       App.page("الشيكات اللي لسه ما اتحصلتش", [App.link("#print/cheques", "طباعة القايمة", "btn")], [
-        el("p", { "class": "muted" }, ["الأوردر المدفوع بشيك يفضل مفتوح لحد ما الشيك يتحصل. التنبيه بيظهر للمدير والمحاسب قبل الميعاد بـ " + (App.cache.settings.cheque_alert_days || 3) + " أيام."]),
+        App.hint(["الأوردر المدفوع بشيك يفضل مفتوح لحد ما الشيك يتحصل. التنبيه بيظهر للمدير والمحاسب قبل الميعاد بـ " + (App.cache.settings.cheque_alert_days || 3) + " أيام."]),
         App.table(["الدفعة", "العميل", "رقم الشيك", "البنك", "المبلغ", "تاريخ التحصيل", "الباقي", ""], rows,
           el("tr", null, [el("td", { colspan: 4 }, ["الإجمالي (" + pending.length + " شيك)"]), App.td(C.money(total), "n"), el("td", { colspan: 3 })])),
         App.panel("آخر الشيكات المحصلة أو المرتدة", [App.table(["الدفعة", "العميل", "رقم الشيك", "المبلغ", "الحالة"], list.filter(function (x) { return x.cheque_status !== "تحت التحصيل"; }).slice(-20).reverse().map(function (x) {
@@ -4054,7 +4073,7 @@ window.SH_BRAND = {
       var m = C.modal("إضافة عربية", C.form(VEH_F, { kind: "جامبو", status: "متاحة", var_cost_km: 0, fixed_monthly: 0 }, function (d) {
         return App.api.insert("vehicles", d).then(function () { m.close(); C.toast("تمت إضافة العربية"); App.loadCache().then(App.render); }); }, "حفظ")); }, "primary")] : [];
     App.page("العربيات والصيانة", add, [App.table(["العربية", "الكود", "النوع", "انتهاء الترخيص", "جمالون", "الحالة"], rows),
-      el("p", { "class": "muted" }, ["تنبيه انتهاء الترخيص بيظهر للمدير ومدير الصيانة قبلها بـ " + (App.cache.settings.license_alert_days || 20) + " يوم."])]);
+      App.hint(["تنبيه انتهاء الترخيص بيظهر للمدير ومدير الصيانة قبلها بـ " + (App.cache.settings.license_alert_days || 20) + " يوم."])]);
   };
   App.vehicleMonth = function (v, month, events, outings, orders) {
     var ev = events.filter(function (e) { return e.ev_date.slice(0, 7) === month; });
@@ -4196,7 +4215,7 @@ window.SH_BRAND = {
             a.update("payroll_periods", { id: per.id }, { status: "معتمد", manager_note: note }).then(function () { C.toast("تم الاعتماد"); App.render(); }).catch(function (e) { C.toast(C.errMsg(e), "err"); }); }, "primary"));
         }
         App.page("المرتبات — " + month, actions, [mf, el("div", { "class": "statusbar" }, [App.badge(per.status), per.manager_note ? el("span", null, ["ملاحظة المدير: " + per.manager_note]) : null]),
-          el("p", { "class": "muted" }, ["المرتبات بالشهر. الخصومات والحوافز والعهد بتتسجل من شاشة كل موظف، وبعدين «تحديث المرتبات». المحاسب يحدد الخصم من العهدة ويقفل ويبعت للمدير."]),
+          App.hint(["المرتبات بالشهر. الخصومات والحوافز والعهد بتتسجل من شاشة كل موظف، وبعدين «تحديث المرتبات». المحاسب يحدد الخصم من العهدة ويقفل ويبعت للمدير."]),
           App.table(["الموظف", "الوظيفة", "المرتب", "الحوافز", "الخصومات", "رصيد العهدة", "خصم من العهدة", "الصافي"], rows,
             el("tr", null, [el("td", { colspan: 2 }, ["الإجمالي"]), App.td(C.money(T.b), "n"), App.td(C.money(T.i), "n"), App.td(C.money(T.d), "n"), el("td"), App.td(C.money(T.c), "n"), App.td(C.money(T.n), "n")]))]);
       });
@@ -4277,14 +4296,14 @@ window.SH_BRAND = {
       }, "primary");
       App.page("المستخدمين والصلاحيات", [add], [
         App.table(["الإيميل", "الاسم", "الصلاحية", "الحالة", "إدارة المستخدمين", ""], rows),
-        App.panel("الصلاحيات", [App.table(["الصلاحية", "تقدر تعمل إيه"], [
+        App.realRole !== "admin" ? null : App.panel("الصلاحيات", [App.table(["الصلاحية", "تقدر تعمل إيه"], [
           ["الأدمن", "كل حاجة، وإضافة المستخدمين وتعديلهم وحذفهم، وتعديل مصفوفة الصلاحيات، ويدي أي مستخدم صلاحية «إدارة المستخدمين»"],
           ["المالك / المدير", "يعتمد المرتبات أو يرفضها بملاحظة، ويضيف ويعدّل ويحذف العربيات، ويضيف المستخدمين ويحدد صلاحياتهم (ماعدا الأدمن)"],
           ["المحاسب", "حسابات العملاء والعربيات والسواقين، ويقفل المرتبات ويبعتها للمدير لاعتمادها"],
           ["مدير الصيانة", "العربيات، وتنبيهات التراخيص والزيت، ومشاكل العربيات"],
           ["مسؤول الحركة / خدمة العملاء", "يعمل الأوردرات ويبعتها للسواق على الواتساب، ويرفع الصور ويغيّر حالة الأوردر"]].map(function (x) { return el("tr", null, [App.td(x[0]), App.td(x[1])]); })),
           App.realRole === "admin" ? el("p", null, [App.link("#perms", "تعديل تفاصيل كل صلاحية من «مصفوفة الصلاحيات»")]) : null,
-          el("p", { "class": "muted" }, ["أي مستخدم جديد بيدخل بكلمة السر المؤقتة، والسيستم بيطلب منه يغيّرها أول مرة."])])]);
+          App.hint(["أي مستخدم جديد بيدخل بكلمة السر المؤقتة، والسيستم بيطلب منه يغيّرها أول مرة."])])]);
     });
   };
   // مصفوفة الصلاحيات: الأدمن بس يعدّلها، والتعديل بيتطبق في قاعدة البيانات نفسها
@@ -4354,7 +4373,7 @@ window.SH_BRAND = {
     var demoReset = App.api.mode === "demo" && App.realRole === "admin" && App.api.reset ? App.panel("النسخة التجريبية", [
       el("p", { "class": "muted" }, ["إرجاع كل البيانات التجريبية لأولها عند كل الأجهزة المتصلة (الأوردرات والمدفوعات والصلاحيات)."]),
       App.btn("إرجاع البيانات التجريبية لأولها", function () { if (C.confirm("إرجاع كل البيانات التجريبية لأولها عند كل الأجهزة؟")) { App.api.reset(); C.toast("تم إرجاع البيانات"); App.go("dash"); } }, "dangerbtn")]) : null;
-    App.page("الإعدادات والنسخ الاحتياطي", [], [f, App.panel("النسخ الاحتياطي", [el("p", { "class": "muted" }, ["نزّل نسخة كاملة من كل البيانات مرة في الأسبوع على الأقل، واحفظها في فولدر D:\\ALMOTAHEDA_SH\\backups. الصور نفسها بتفضل محفوظة في مخزن الصور."]), backup]), demoReset]);
+    App.page("الإعدادات والنسخ الاحتياطي", [], [f, App.panel("النسخ الاحتياطي", [App.hint(["نزّل نسخة كاملة من كل البيانات مرة في الأسبوع على الأقل، واحفظها في فولدر D:\\ALMOTAHEDA_SH\\backups. الصور نفسها بتفضل محفوظة في مخزن الصور."]), backup]), demoReset]);
   };
   App.exportBackup = function () {
     var tables = ["customers", "vehicles", "vehicle_events", "employees", "employee_salaries", "employee_moves", "payroll_periods", "payroll_lines", "outings", "orders", "order_photos",
