@@ -152,17 +152,34 @@
     } else {
       box.appendChild(el("h1", null, ["تسجيل الدخول"]));
       if (msg) box.appendChild(el("div", { "class": "flash err", role: "alert" }, [msg]));
-      var f = C.form([{ name: "email", label: "الإيميل", type: "email", req: true, maxlength: 120 },
-        { name: "password", label: "كلمة السر", type: "password", req: true, maxlength: 128 }], {}, function (d) {
-        return App.api.signIn(d.email, d.password).then(function () { return App.start(); });
-      }, "دخول");
-      f.classList.add("auth"); f.elements.email.setAttribute("autocomplete", "username"); f.elements.password.setAttribute("autocomplete", "current-password");
-      box.appendChild(f);
-      box.appendChild(App.btn("نسيت كلمة السر؟", function () {
-        var em = prompt("اكتب الإيميل المسجل، وهيوصلك رابط لتغيير كلمة السر (صالح لمدة قصيرة):");
-        if (!em) return;
-        App.api.resetPassword(em.trim()).then(function () { C.toast("لو الإيميل مسجل، هيوصلك رابط تغيير كلمة السر."); }).catch(function (e) { C.toast(C.errMsg(e), "err"); });
-      }, "linkbtn"));
+      var holder = el("div", null, [el("p", { "class": "muted" }, ["جاري تحميل المستخدمين..."])]);
+      box.appendChild(holder);
+      // الدخول باختيار الاسم من القائمة + كلمة السر. الإيميل مابيظهرش ومابيتطلبش
+      App.api.rpc("login_users").then(function (list) {
+        C.clear(holder);
+        if (!list || !list.length) throw new Error("no users");
+        var opts = list.map(function (u) { return [u.id, u.name + " — " + (App.ROLES[u.role] || u.role)]; });
+        var f = C.form([{ name: "uid", label: "المستخدم", type: "select", req: true, opts: opts },
+          { name: "password", label: "كلمة السر", type: "password", req: true, maxlength: 128 }], {}, function (d) {
+          return App.api.rpc("login_email", { p_id: d.uid, p_password: d.password }).then(function (email) {
+            if (!email) throw new Error("كلمة السر غير صحيحة");
+            return App.api.signIn(email, d.password);
+          }).then(function () { try { localStorage.setItem("sh_last_user", d.uid); } catch (e) {} return App.start(); });
+        }, "دخول");
+        f.classList.add("auth"); f.elements.password.setAttribute("autocomplete", "current-password");
+        try { var last = localStorage.getItem("sh_last_user"); if (last && list.some(function (u) { return u.id === last; })) f.elements.uid.value = last; } catch (e) {}
+        holder.appendChild(f);
+        holder.appendChild(el("p", { "class": "muted small" }, ["نسيت كلمة السر؟ كلّم الأدمن أو المدير يعملك كلمة سر مؤقتة."]));
+      }).catch(function () {
+        // احتياطي: لو قائمة المستخدمين مش متاحة، الدخول بالإيميل
+        C.clear(holder);
+        var f = C.form([{ name: "email", label: "الإيميل", type: "email", req: true, maxlength: 120 },
+          { name: "password", label: "كلمة السر", type: "password", req: true, maxlength: 128 }], {}, function (d) {
+          return App.api.signIn(d.email, d.password).then(function () { return App.start(); });
+        }, "دخول");
+        f.classList.add("auth"); f.elements.password.setAttribute("autocomplete", "current-password");
+        holder.appendChild(f);
+      });
     }
     box.appendChild(el("p", { "class": "kayan-login", dir: "ltr" }, ["System by KAYAN CO."]));
     root.appendChild(box);
