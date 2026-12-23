@@ -249,6 +249,8 @@
     return App.api.me().then(function (me) {
       if (!me) return App.loginScreen();
       if (!me.active) { App.api.signOut(); return App.loginScreen("حسابك لسه ما اتفعّلش. اطلب من الأدمن يفعّله ويحدد صلاحيتك."); }
+      // رابط المستخدمين بيخرّج الأدمن تلقائيًا؛ الأدمن يدخل من نسخة الأدمن بس
+      if (me.role === "admin" && App.api.mode !== "demo" && !W.SH_ADMIN_COPY) return App.api.signOut().then(function () { return App.loginScreen(); }, function () { return App.loginScreen(); });
       App.me = me; App.realRole = me.role;
       App.role = me.role === "admin" ? "manager" : me.role; W.SH_SHOW_HINTS = me.role === "admin";
       App.canUsers = me.role === "admin" || me.role === "manager" || !!me.can_manage_users;
