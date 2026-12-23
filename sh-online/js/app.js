@@ -108,6 +108,8 @@
     });
   };
   var refreshTimer = null;
+  // نسخة الأدمن: من جهاز الإدارة (النسخة المستقلة) أو من اختصار الأدمن على سطح المكتب (اللينك + ?admin)
+  try { if (/[?&]admin(=|&|$)/.test(location.search)) W.SH_ADMIN_COPY = true; } catch (e) {}
   // التوضيحات والشرح بتظهر للأدمن بس
   App.hint = function (kids, cls) { return App.realRole === "admin" ? el("p", { "class": "muted " + (cls || "") }, kids) : null; };
   App.reloadPerms = function () {
