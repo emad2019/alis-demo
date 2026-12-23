@@ -1,13 +1,13 @@
 {
- "name": "المتحده SH للنقل — نسخة تجريبية",
- "short_name": "المتحده SH",
+ "name": "المتحدة SH للنقل — نسخة تجريبية",
+ "short_name": "المتحدة SH",
+ "lang": "ar",
+ "dir": "rtl",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "dir": "rtl",
- "lang": "ar",
- "background_color": "#ffffff",
- "theme_color": "#0E5A43",
+ "background_color": "#FFFFFF",
+ "theme_color": "#F7C510",
  "icons": [
   {
    "src": "icon-192.png",
