@@ -3,7 +3,7 @@
   'use strict';
   var SB_URL = 'https://ayragopspprkcyiwhgbz.supabase.co', SB_KEY = 'sb_publishable_erpP3xwW9-HmlzVsTnafhg_bD_v8_q3';
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'alis-admin-auth' } });
-  var app = document.getElementById('app'), ME = null, TAB = 'orders', ORD = [], PRODS = [], SET = {}, chan = null, OF = 'active';
+  var LOADERR = '', LASTN = -1, app = document.getElementById('app'), ME = null, TAB = 'orders', ORD = [], PRODS = [], SET = {}, chan = null, OF = 'active';
   var STS = { new: 'جديد', confirmed: 'تم التأكيد', preparing: 'جاري التجهيز', shipped: 'مع المندوب', delivered: 'تم التسليم', cancelled: 'ملغي' };
   var PAYN = { cod: 'عند الاستلام', instapay: 'إنستاباي', wallet: 'محفظة' };
   function h(tag, attrs, kids) {
@@ -39,7 +39,7 @@
       var u = r.data && r.data.user; if (!u) return loginView();
       return sb.from('staff').select('name,role').eq('user_id', u.id).maybeSingle().then(function (s) {
         if (s.error || !s.data) { sb.auth.signOut(); return loginView('الحساب ده مش مصرح له بالدخول على لوحة المتجر.'); }
-        ME = { id: u.id, email: u.email, name: s.data.name, role: s.data.role }; shell(); loadAll(); listen();
+        ME = { id: u.id, email: u.email, name: s.data.name, role: s.data.role }; shell(); loadAll(); listen(); if (!window.__poll) window.__poll = setInterval(function () { if (ME && TAB === 'orders' && !document.hidden) loadAll(); }, 30000);
       });
     });
   }
@@ -58,8 +58,8 @@
   }
   function loadAll() {
     return Promise.all([sb.from('store_orders').select('*').order('created_at', { ascending: false }).limit(300), sb.from('store_products').select('*').order('sort').order('name'), sb.from('store_settings').select('data').eq('id', 1).maybeSingle()])
-      .then(function (r) { if (r[0].error) throw r[0].error; ORD = r[0].data || []; PRODS = r[1].data || []; SET = (r[2].data && r[2].data.data) || {}; draw(); })
-      .catch(function () { toast('مش قادرين نحمّل البيانات — راجع النت وحدّث الصفحة.', true); });
+      .then(function (r) { if (r[0].error) throw r[0].error; var nw = (r[0].data || []).filter(function (o) { return o.status === 'new'; }).length; if (LASTN >= 0 && nw > LASTN) { toast('في طلب جديد من الموقع'); beep(); } LASTN = nw; LOADERR = ''; ORD = r[0].data || []; PRODS = r[1].data || []; SET = (r[2].data && r[2].data.data) || {}; if (!document.querySelector('.ov-on')) draw(); else badge(); })
+      .catch(function (e) { LOADERR = (e && e.message) || 'مش قادرين نوصل للسيرفر'; toast('مش قادرين نحمّل البيانات — راجع النت.', true); draw(); });
   }
   function listen() {
     if (chan) sb.removeChannel(chan);
@@ -77,7 +77,8 @@
   function ordersView(m) {
     var f = h('div', { class: 'chips' });
     [['active', 'المفتوحة'], ['new', 'الجديدة'], ['delivered', 'المسلّمة'], ['cancelled', 'الملغية'], ['all', 'الكل']].forEach(function (x) { f.appendChild(h('button', { class: 'chip', type: 'button', 'aria-pressed': String(OF === x[0]), on: { click: function () { OF = x[0]; draw(); } } }, [x[1]])); });
-    m.appendChild(h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap' }, [h('h1', { style: 'margin:0 0 10px;font-size:24px;color:var(--navy)' }, ['طلبات الموقع']), f]));
+    m.appendChild(h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap' }, [h('h1', { style: 'margin:0 0 10px;font-size:24px;color:var(--navy)' }, ['طلبات الموقع']), h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, [f, h('button', { class: 'btn ghost', type: 'button', on: { click: function () { loadAll().then(function () { toast('تم التحديث'); }); } } }, ['تحديث'])])]));
+    if (LOADERR) m.appendChild(h('div', { class: 'box-note', style: 'margin-bottom:12px' }, ['مشكلة في تحميل الطلبات: ' + LOADERR]));
     var list = ORD.filter(function (o) { return OF === 'all' ? true : OF === 'active' ? ['new', 'confirmed', 'preparing', 'shipped'].indexOf(o.status) >= 0 : o.status === OF; });
     if (!list.length) { m.appendChild(h('div', { class: 'empty' }, ['مفيش طلبات هنا دلوقتي. الطلبات الجديدة بتظهر لوحدها أول ما العميل يأكدها.'])); return; }
     list.forEach(function (o) {
