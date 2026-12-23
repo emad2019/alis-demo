@@ -126,7 +126,7 @@
         return;
       }
       btn.disabled = true;
-      Promise.resolve(onSubmit(res.data, f)).catch(function (er) {
+      new Promise(function (ok) { ok(onSubmit(res.data, f)); }).catch(function (er) {
         msg.textContent = C.errMsg(er); msg.classList.remove("hidden");
       }).then(function () { btn.disabled = false; });
     });

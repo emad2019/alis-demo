@@ -257,3 +257,16 @@ button:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed}
   .sheet{margin:0!important}
 }
 .acts{display:flex;flex-wrap:wrap;gap:.3rem}
+/* الطلعة المتعددة: أماكن استلام وتسليم إضافية */
+.stops{gap:.5rem}
+.stoplist{display:flex;flex-direction:column;gap:.6rem}
+.stopbox{border:1px solid var(--line);border-inline-start:4px solid var(--accent);border-radius:4px;padding:.6rem .75rem;background:#FFFDF4}
+.stophead{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem}
+.locs.many{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.locs.many .locbox svg,.locs.many .locbox img{max-width:78px;height:auto}
+@media (max-width:700px){.locs.many{grid-template-columns:repeat(2,1fr)}}
+.compact h3{margin:.35rem 0 .2rem;font-size:.95rem}
+.compact table.doc th,.compact table.doc td{padding:2px 6px}
+.compact .locbox .muted{display:none}
+.compact .locbox{padding:.3rem}
+.compact td.tall{height:1.6rem}

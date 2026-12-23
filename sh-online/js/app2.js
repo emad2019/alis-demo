@@ -485,7 +485,7 @@
   R.print = function (p, q) {
     var kind = p[0], id = +p[1], a = App.api;
     if (kind === "order" || kind === "delivery") return a.get("orders", id).then(function (o) { if (!o) throw new Error("غير موجود");
-      return a.get("outings", o.outing_id).then(function (out) {
+      return Promise.all([a.get("outings", o.outing_id), App.stopsOf([o.id])]).then(function (rr) { var out = rr[0], stops = rr[1];
         var v = out ? App.veh(out.vehicle_id) : {}, d = out ? App.emp(out.driver_id) : {}, c = App.cust(o.customer_id);
         var pu = C.mapUrl(o.pickup_map, o.pickup_address || o.pickup_place), du = C.mapUrl(o.delivery_map, o.delivery_address || o.delivery_place);
         var loc = function (t, u, txt) { return el("div", { "class": "locbox" }, [el("b", null, [t]), u ? C.qr(u, 92) : el("div", { "class": "noqr" }, ["لا يوجد"]), el("div", { "class": "small" }, [txt]), el("div", { "class": "muted small" }, ["امسح لفتح المكان على الخريطة"])]); };
@@ -495,22 +495,28 @@
         var two = el("div", { "class": "two" }, [el("section", null, [el("h3", null, ["بيانات الاستلام (التحميل)"]), dt([["المكان", o.pickup_place], ["العنوان", o.pickup_address], ["المسؤول", (o.pickup_contact || "") + " " + (o.pickup_phone || "")], ["وقت التواجد", C.dt(o.pickup_time)]])]),
           el("section", null, [el("h3", null, ["بيانات المستلم (التسليم)"]), dt([["المكان", o.delivery_place], ["العنوان", o.delivery_address], ["المستلم", (o.receiver_name || "") + " " + (o.receiver_phone || "")]])])]);
         var cargo = dt([["نوع البضاعة", o.cargo], ["نوع العربية", o.vehicle_type], ["محتاجة جمالون", o.needs_crane ? "نعم" : "لا"]]);
-        var locs = el("div", { "class": "two locs" }, [loc("مكان الاستلام", pu, o.pickup_address || o.pickup_place), loc("مكان التسليم", du, o.delivery_address || o.delivery_place)]);
+        var pS = stops.filter(function (x) { return x.kind === "pickup"; }), dS = stops.filter(function (x) { return x.kind === "delivery"; });
+        var locs = el("div", { "class": "two locs" + (stops.length ? " many" : "") }, [loc(pS.length ? "مكان الاستلام 1" : "مكان الاستلام", pu, o.pickup_address || o.pickup_place), loc(dS.length ? "مكان التسليم 1" : "مكان التسليم", du, o.delivery_address || o.delivery_place)]
+          .concat(pS.map(function (x) { return loc("مكان الاستلام " + x.seq, C.mapUrl(x.map, x.address || x.place), [x.place, x.address, x.contact, x.phone].filter(Boolean).join(" — ")); }))
+          .concat(dS.map(function (x) { return loc("مكان التسليم " + x.seq, C.mapUrl(x.map, x.address || x.place), [x.place, x.address, x.contact, x.phone].filter(Boolean).join(" — ")); })));
         if (kind === "order") {
-          return App.sheet("تفاصيل رحلة", [head, two, el("h3", null, ["الشحنة والحساب"]), el("div", { "class": "two" }, [cargo, dt([["السعر", C.money(o.price)], ["رسوم الانتظار", C.money(o.waiting_charge) + " (" + o.waiting_minutes + " دقيقة)"],
-            ["الكارتة / المخالفات", C.money(o.toll_amount) + " / " + C.money(o.fines_amount)], ["إجمالي الرحلة", C.money(+o.price + +o.waiting_charge)], ["طريقة الدفع", App.PAY[o.pay_method]], ["الحالة", o.status]])]), locs]);
+          return App.sheet("تفاصيل رحلة", [el("div", { "class": stops.length ? "compact" : null }, [head, two, el("h3", null, ["الشحنة والحساب"]), el("div", { "class": "two" }, [cargo, dt([["السعر", C.money(o.price)], ["رسوم الانتظار", C.money(o.waiting_charge) + " (" + o.waiting_minutes + " دقيقة)"],
+            ["الكارتة / المخالفات", C.money(o.toll_amount) + " / " + C.money(o.fines_amount)], ["إجمالي الرحلة", C.money(+o.price + +o.waiting_charge)], ["طريقة الدفع", App.PAY[o.pay_method]], ["الحالة", o.status]])]), locs])]);
         }
         var sign = function (rows) { return el("table", { "class": "doc" }, [el("tbody", null, rows.map(function (r) { return el("tr", null, [el("th", null, [r]), el("td", { "class": "tall" })]); }))]); };
-        return App.sheet("إيصال استلام وتسليم شحنة", [head, two, el("h3", null, ["بيانات الشحنة"]), cargo, locs,
+        return App.sheet("إيصال استلام وتسليم شحنة", [el("div", { "class": stops.length ? "compact" : null }, [head, two, el("h3", null, ["بيانات الشحنة"]), cargo, locs,
           el("div", { "class": "two" }, [el("section", null, [el("h3", null, ["أولًا: الاستلام من الشاحن"]), sign(["تاريخ ووقت التحميل", "الشاحن: الاسم والتوقيع والختم", "السواق: الاسم والتوقيع"])]),
             el("section", null, [el("h3", null, ["ثانيًا: التسليم للمستلم"]), sign(["تاريخ ووقت التسليم", "حالة البضاعة: سليمة / نواقص / تلفيات", "المستلم: الاسم والتوقيع والختم"])])]),
-          el("p", { "class": "terms" }, ["يقر المستلم باستلام البضاعة الموضحة أعلاه بالحالة المدونة. أي نواقص أو تلفيات تُدوّن في هذا الإيصال وقت التسليم."])]);
+          el("p", { "class": "terms" }, ["يقر المستلم باستلام البضاعة الموضحة أعلاه بالحالة المدونة. أي نواقص أو تلفيات تُدوّن في هذا الإيصال وقت التسليم."])])]);
       }); });
     if (kind === "outing") return Promise.all([a.get("outings", id), a.list("orders", { eq: { outing_id: id }, order: "seq" })]).then(function (r) {
-      var x = r[0], os = r[1];
+      return App.stopsOf(r[1].map(function (o) { return o.id; })).then(function (st) { r.push(st); return r; }); }).then(function (r) {
+      var x = r[0], os = r[1], st = r[2];
+      var chain = function (o, k) { var first = k === "pickup" ? o.pickup_place : o.delivery_place;
+        return [first].concat(st.filter(function (y) { return y.order_id === o.id && y.kind === k; }).sort(function (a2, b2) { return a2.seq - b2.seq; }).map(function (y) { return y.place; })).join(" ← "); };
       return App.sheet("أمر طلعة " + x.code, [dt([["التاريخ", x.out_date], ["العربية", App.veh(x.vehicle_id).name + " (" + App.veh(x.vehicle_id).code + ")"], ["السواق", App.emp(x.driver_id).name], ["جمالون", x.with_crane ? "نعم" : "لا"]]),
         el("table", { "class": "doc lines" }, [el("thead", null, [el("tr", null, ["م", "الأوردر", "العميل", "الاستلام", "التسليم", "البضاعة", "الدفع"].map(function (h) { return el("th", null, [h]); }))]),
-          el("tbody", null, os.map(function (o) { return el("tr", null, [App.td(o.seq), App.td(o.order_no), App.td(App.cust(o.customer_id).name), App.td(o.pickup_place), App.td(o.delivery_place), App.td(o.cargo),
+          el("tbody", null, os.map(function (o) { return el("tr", null, [App.td(o.seq), App.td(o.order_no), App.td(App.cust(o.customer_id).name), App.td(chain(o, "pickup")), App.td(chain(o, "delivery")), App.td(o.cargo),
             App.td(App.PAY[o.pay_method] + (o.pay_method === "cash" ? " " + C.money(o.cash_to_collect || o.price) : ""))]); }))])]);
     });
     if (kind === "statement" || kind === "custreport") {
