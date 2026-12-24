@@ -240,6 +240,7 @@ input:disabled,select:disabled,textarea:disabled{color:#4a5468!important;-webkit
 .ngm a{display:flex!important;align-items:center;gap:9px;color:var(--ink)!important;text-decoration:none;padding:9px 12px!important;border-radius:8px;font-weight:600;min-height:40px;white-space:nowrap}
 .ngm a:hover,.ngm a:focus-visible{background:#eef1f7}.ngm a.on{background:var(--navy)!important;color:#fff!important}.ngm a.on svg{color:#fff}
 .ngm a svg{width:18px;height:18px;color:var(--navy)}
+.ngm{max-height:calc(100vh - 90px);overflow-y:auto;max-width:calc(100vw - 16px)}.ngh{font-size:12.5px;font-weight:800;color:#6b7487;padding:8px 12px 3px;border-top:1px solid var(--line);margin-top:4px}.ngh:first-child{border-top:0;margin-top:0}
 @media(min-width:801px){.ngb{padding:6px 9px;min-height:38px;font-size:14px}}
 @media(max-width:800px){.ngb{font-size:13px;padding:8px 9px}}
 /* تقليب صفحات التقارير */
@@ -9161,11 +9162,11 @@ ${m2}`;
   }, crumbs2 = function() {
     const el = $("#ttl");
     if (!el || !me) return;
-    const t = TABS.find((x) => x[0] === tab);
+    const t = TABS.find((x) => x[0] === (tab === "reports" && /^ac_/.test(rp.rep || "") ? "acct" : tab));
     const segs = [];
     const homeOk = allowed("dash");
     if (tab !== "dash" && homeOk) segs.push(`<a href="#dash">${icSvg("home")}<span>الرئيسية</span></a>`);
-    const sub = $("#main .tabs button.on, #main .rpl button.on");
+    const sub = $("#main .tabs button.on, #main .rpl button.on, #main .rph.on");
     const ov = $("#ov.on") ? $("#md h2, #md h3") : null;
     const tl = t ? t[1] : "", tIc = t ? `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t[0]] || ""}</svg>` : "";
     const sTxt = sub ? sub.dataset.st || sub.dataset.pt || sub.dataset.se || sub.dataset.rep ? SUBL[sub.dataset.st || sub.dataset.pt || sub.dataset.se] || (REPS.find((r) => r[0] === sub.dataset.rep) || [])[1] || sub.textContent.trim() : sub.textContent.trim() : "";
@@ -9191,10 +9192,14 @@ ${m2}`;
       g[3].forEach((t) => {
         if (!ok(t)) return;
         if (t === "acct") ACSUB.forEach((x) => items.push(`<a href="#acct/${x[0]}" class="${tab === "acct" && ac.tab === x[0] ? "on" : ""}">${ico(x[2])}${x[1]}</a>`));
+        else if (t === "reports") REPG.forEach(([gl, ks]) => {
+          items.push(`<div class="ngh" role="presentation">${gl}</div>`);
+          ks.forEach((k) => items.push(`<a href="#reports/${k}" class="${tab === "reports" && rp.rep === k ? "on" : ""}">${ico(REP_IC[k] || "report")}${(REPS.find((r) => r[0] === k) || [])[1]}</a>`));
+        });
         else items.push(link(t));
       });
       if (!items.length) return "";
-      if (items.length === 1 && g[3].filter(ok).length === 1 && g[3][0] !== "acct") return link(g[3].find(ok));
+      if (items.length === 1 && g[3].filter(ok).length === 1 && g[3][0] !== "acct" && g[3][0] !== "reports") return link(g[3].find(ok));
       const on = g[3].includes(tab), bd = g[3].includes("orders") && newO ? `<span class="bd">${newO}</span>` : "";
       return `<div class="ng"><button type="button" class="ngb${on ? " on" : ""}" aria-haspopup="true" aria-expanded="false" data-ng="${g[0]}">${ico(g[2])}${g[1]}${bd}<span class="car" aria-hidden="true">▾</span></button><div class="ngm" role="menu" hidden>${items.join("")}</div></div>`;
     }).join("");
@@ -9210,6 +9215,16 @@ ${m2}`;
         if (rtl) m.style.right = window.innerWidth - r.right + "px", m.style.left = "auto";
         else m.style.left = r.left + "px", m.style.right = "auto";
         m.hidden = false;
+        {
+          const mr = m.getBoundingClientRect();
+          if (mr.left < 8) {
+            m.style.right = "auto";
+            m.style.left = "8px";
+          } else if (mr.right > window.innerWidth - 8) {
+            m.style.left = "auto";
+            m.style.right = "8px";
+          }
+        }
         b.setAttribute("aria-expanded", "true");
       }
     });
@@ -9272,6 +9287,7 @@ ${m2}`;
     if (TABS.some((t) => t[0] === pp[0])) {
       tab = pp[0];
       if (pp[0] === "acct" && pp[1] && ACSUB.some((x) => x[0] === pp[1])) ac.tab = pp[1];
+      if (pp[0] === "reports" && pp[1] && REPS.some((x) => x[0] === pp[1])) rp.rep = pp[1];
     }
     render2();
   }, lockScreen2 = function() {
@@ -10561,7 +10577,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     const td = today(), pre = (l, f, t) => `<button class="chip" data-rf="${f}" data-rt="${t}" aria-pressed="${rp.from === f && rp.to === t}">${l}</button>`;
     $("#main").innerHTML = `<div class="card"><div class="row"><label class="f">من<input type="date" id="rf" value="${rp.from}"></label><label class="f">إلى<input type="date" id="rt" value="${rp.to}"></label>${rp.rep === "supst" ? `<label class="f">المورد<select id="rsup">${S.suppliers.map((x) => `<option value="${esc(x.id)}" ${(rp.sup || (S.suppliers[0] || {}).id) === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : ""}<label class="f">الفرع<select id="rb"><option value="">كل الفروع</option>${C().branches.map((b) => `<option value="${esc(b.id)}" ${rp.br === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select></label>
  <div class="chips">${pre("اليوم", td, td)}${pre("أمس", addDays(td, -1), addDays(td, -1))}${pre("آخر 7 أيام", addDays(td, -6), td)}${pre("هذا الشهر", td.slice(0, 8) + "01", td)}${pre("هذا العام", td.slice(0, 5) + "01-01", td)}</div></div></div>
- <div class="rpw"><nav class="rpl card" aria-label="التقارير">${REPS.map(([k, l]) => `<button class="${rp.rep === k ? "on" : ""}" data-rep="${k}">${l}</button>`).join("")}</nav><div id="rpBody" style="min-width:0;display:flex;flex-direction:column;gap:16px"></div></div>`;
+ <button type="button" class="rph on" data-rep="${rp.rep}" hidden></button>${/^ac_/.test(rp.rep) ? `<div class="row" style="margin-bottom:12px"><a class="btn" href="#acct/${rp.rep.slice(3)}">رجوع إلى الحسابات العامة</a></div>` : ""}<div id="rpBody" style="min-width:0;display:flex;flex-direction:column;gap:16px"></div>`;
     $("#rf").onchange = (e) => {
       rp.from = e.target.value;
       vReports2();
@@ -11867,7 +11883,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     ["save", /^حفظ/, /^save/i],
     ["check", /^تأكيد|^تطبيق|^حسناً|^اختيار|^تسجيل|^تنفيذ|^الكل$/, /^confirm|^apply|^ok|^select|^record|^execute|^all$/i]
   ];
-  const REP_IC = { supst: "report", ac_fin: "dollar", ac_jr: "report", ac_tb: "sheet", ac_pl: "chart", ac_bs: "shield", ac_gl: "history", dash: "chart", daily: "chart", inv: "report", items: "tag", pay: "dollar", ret: "swap", stock: "box", low: "box", slow: "clock", po: "truck", shifts: "clock", cust: "users" };
+  const REP_IC = { supst: "report", ac_fin: "dollar", ac_jr: "report", ac_tb: "sheet", ac_pl: "chart", ac_bs: "shield", ac_gl: "history", dash: "chart", daily: "chart", inv: "report", items: "tag", sizes: "tag", pay: "dollar", ret: "swap", stock: "box", low: "box", slow: "clock", po: "truck", shifts: "clock", cust: "users" };
   let crumbLast = "";
   const SUBL = { bal: "الأرصدة", count: "الجرد", xfer: "التحويل بين الفروع", log: "سجل الحركة", po: "فواتير الشراء", sup: "الموردون", store: "بيانات المحل والإيصال", rules: "السياسات والولاء والقوائم", branches: "الفروع", users: "المستخدمون والصلاحيات", data: "النسخ الاحتياطي" };
   let uiRaf = 0;
@@ -11900,7 +11916,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     return r && me && r[2].includes(me.role);
   };
   const ACSUB = [["fin", "الملخص المالي", "dollar"], ["exp", "المصروفات", "dollar"], ["set", "تسويات التحصيل", "swap"], ["jr", "قيود اليومية", "report"], ["gl", "دفتر الأستاذ", "history"], ["tb", "ميزان المراجعة", "sheet"], ["pl", "قائمة الدخل", "chart"], ["bs", "الميزانية العمومية", "shield"], ["coa", "دليل الحسابات", "report"]];
-  const NAVG = [["dash"], ["sales", "المبيعات", "cart", ["pos", "returns", "orders", "customers", "promos"]], ["inv", "المخزون والمشتريات", "box", ["products", "stock", "purchases"]], ["gl", "الحسابات العامة", "dollar", ["acct", "shifts"]], ["reports"], ["settings"]];
+  const NAVG = [["dash"], ["sales", "المبيعات", "cart", ["pos", "returns", "orders", "customers", "promos"]], ["inv", "المخزون والمشتريات", "box", ["products", "stock", "purchases"]], ["gl", "الحسابات العامة", "dollar", ["acct", "shifts"]], ["rp", "التقارير", "chart", ["reports"]], ["settings"]];
   document.addEventListener("click", (e) => {
     if (!e.target.closest || !e.target.closest(".ng")) closeNg2();
   });
@@ -12354,8 +12370,9 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   let rp = { from: "", to: "", br: "", rep: "daily", zoom: "fit" };
   const REPS_SUP = [["supst", "كشف حساب مورد"]];
   const REPS_AC = [["ac_fin", "الملخص المالي"], ["ac_jr", "قيود اليومية"], ["ac_tb", "ميزان المراجعة"], ["ac_pl", "قائمة الدخل"], ["ac_bs", "الميزانية العمومية"], ["ac_gl", "دفتر الأستاذ"]];
-  const REPS = [["dash", "لوحة المؤشرات"], ["daily", "المبيعات اليومية"], ["inv", "تفصيلي الفواتير"], ["items", "مبيعات الأصناف"], ["pay", "طرق الدفع والكاشير"], ["ret", "المرتجعات"], ["stock", "أرصدة المخزون وتقييمه"], ["low", "النواقص"], ["slow", "الراكد ونسبة التصريف"], ["po", "المشتريات والموردين"], ["shifts", "الورديات والخزينة"], ["cust", "العملاء"]];
+  const REPS = [["dash", "تحليل المبيعات"], ["daily", "المبيعات اليومية"], ["inv", "تفصيلي الفواتير"], ["items", "مبيعات الأصناف"], ["sizes", "مبيعات المقاسات والألوان"], ["pay", "طرق الدفع والكاشير"], ["ret", "المرتجعات"], ["stock", "أرصدة المخزون وتقييمه"], ["low", "النواقص"], ["slow", "الراكد ونسبة التصريف"], ["po", "فواتير الشراء وأرصدة الموردين"], ["shifts", "الورديات والخزينة"], ["cust", "العملاء"]];
   REPS.push(...REPS_SUP, ...REPS_AC);
+  const REPG = [["المبيعات", ["dash", "daily", "inv", "items", "sizes", "pay", "ret", "cust"]], ["المخزون", ["stock", "low", "slow"]], ["المشتريات", ["po", "supst"]], ["الخزينة", ["shifts"]]];
   let rpPage = 0;
   let curRep = null;
   const rpRO = new ResizeObserver(() => fitRep2());
@@ -12948,7 +12965,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       case "supst":
         rp.rep = "supst";
         rp.sup = id;
-        location.hash = "#reports";
+        location.hash = "#reports/supst";
         return;
       case "jdel":
         return ask2("عكس هذا القيد اليدوي؟ هيتعمل قيد عكسي بنفس المبالغ، والقيد الأصلي هيفضل موجود.", async () => {
@@ -12970,7 +12987,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         rp.from = ac.from;
         rp.to = ac.to;
         rp.acc = ac.acc;
-        location.hash = "#reports";
+        location.hash = "#reports/ac_" + ac.tab;
         return;
       case "rpick": {
         const x = S.sales.find((s) => s.id === id);
