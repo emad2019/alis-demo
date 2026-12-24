@@ -26,6 +26,10 @@
     L.push('', o.status === 'cancelled' ? 'لو عندك أي استفسار تواصل معانا.' : 'شكراً لتسوقكم مع Alis Store');
     return L.join('\n');
   }
+  var MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  function waIcon() { var sp = document.createElement('span'); sp.setAttribute('aria-hidden', 'true'); sp.className = 'waic';
+    sp.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.2-1.4-.8-.7-1.4-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3z"/><path fill="none" stroke="#fff" stroke-width="1.3" d="M12 4.6a7.4 7.4 0 0 0-6.4 11.1L4.6 19.4l3.8-1a7.4 7.4 0 1 0 3.6-13.8z"/></svg>';
+    return sp; }
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
     if (attrs) for (var k in attrs) { var v = attrs[k]; if (v == null || v === false) continue;
@@ -105,7 +109,9 @@
       var c = o.customer || {}, sel = h('select', { class: 'in', 'aria-label': 'حالة الطلب ' + o.code, style: 'min-height:42px;width:auto' }, Object.keys(STS).map(function (k) { return h('option', { value: k, selected: o.status === k ? true : null }, [STS[k]]); }));
       sel.addEventListener('change', function () { var v = sel.value; if (v === 'cancelled' && !confirm('إلغاء الطلب ' + o.code + '؟')) { sel.value = o.status; return; }
         sb.from('store_orders').update({ status: v, updated_at: new Date().toISOString() }).eq('id', o.id).then(function (r) { if (r.error) { toast('ما اتحفظتش الحالة', true); sel.value = o.status; } else { o.status = v; toast('تم تحديث الحالة: ' + STS[v]); } }); });
-      var wa = 'https://wa.me/2' + String(c.phone || '').replace(/^\+?2/, '') + '?text=' + encodeURIComponent(waMsg(o));
+      var waPh = '20' + String(c.phone || '').replace(/\D/g, '').replace(/^(00)?20/, '').replace(/^0/, ''), waTx = encodeURIComponent(waMsg(o));
+      /* على الكمبيوتر بنفتح واتساب ويب في تاب واحد ثابت بدل بروتوكول تطبيق الديسكتوب (كان بيقفل المتصفح) */
+      var wa = MOBILE ? 'https://wa.me/' + waPh + '?text=' + waTx : 'https://web.whatsapp.com/send?phone=' + waPh + '&text=' + waTx;
       var proofBtn = o.proof_path ? h('button', { class: 'btn ghost', type: 'button', on: { click: function () { sb.storage.from('proofs').createSignedUrl(o.proof_path, 120).then(function (r) { if (r.error) return toast('مش قادرين نفتح الصورة', true); window.open(r.data.signedUrl, '_blank', 'noopener'); }); } } }, ['عرض صورة التحويل']) : (o.payment !== 'cod' ? h('span', { class: 'note' }, ['لسه ما اترفعتش صورة تحويل']) : null);
       m.appendChild(h('article', { class: 'form', style: 'margin-bottom:12px;padding:16px' }, [
         h('div', { style: 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center' }, [h('div', null, [h('b', { class: 'code', style: 'font-size:18px' }, [o.code]), ' ', h('span', { class: 'st st-' + o.status }, [STS[o.status]])]), h('span', { class: 'note' }, [dt(o.created_at)])]),
@@ -113,7 +119,7 @@
           h('div', null, [h('b', null, [c.name || '']), h('div', { dir: 'ltr', style: 'text-align:right' }, [h('a', { href: 'tel:' + c.phone }, [c.phone || ''])]), h('div', null, [(c.city || '') + ' — ' + (c.address || '')]), c.loc && /^https?:\/\//.test(c.loc) ? h('a', { href: c.loc, target: '_blank', rel: 'noopener' }, ['فتح اللوكيشن']) : null, o.notes ? h('div', { class: 'note' }, ['ملاحظات: ' + o.notes]) : null]),
           h('div', null, (o.items || []).map(function (i) { return h('div', { class: 'row' }, [h('span', null, [i.name + (i.size ? ' — ' + i.size : '') + (i.color ? ' — ' + i.color : '') + ' × ' + i.qty]), h('span', null, [money(i.price * i.qty)])]); }).concat([
             h('div', { class: 'row note' }, [h('span', null, ['الشحن']), h('span', null, [money(o.shipping)])]), h('div', { class: 'row tot' }, [h('span', null, ['الإجمالي']), h('span', null, [money(o.total)])]), h('div', { class: 'note' }, ['الدفع: ' + PAYN[o.payment]])]))]),
-        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center' }, [sel, h('a', { class: 'btn ghost', href: wa, target: '_blank', rel: 'noopener', title: 'واتساب', 'aria-label': 'رسالة واتساب للعميل' }, ['واتساب']), proofBtn,
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center' }, [sel, h('a', { class: 'btn ghost wabtn', href: wa, target: MOBILE ? '_blank' : 'alis-wa', rel: 'noopener', title: 'رسالة واتساب للعميل', 'aria-label': 'رسالة واتساب للعميل' }, [waIcon()]), proofBtn,
           h('button', { class: 'btn ghost', type: 'button', on: { click: function () { printOrder(o); } } }, ['طباعة'])])]));
     });
   }

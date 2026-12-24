@@ -18,3 +18,4 @@
 .gb button{border:0;background:none;color:var(--navy);cursor:pointer;font-size:13px;padding:4px}
 .gi.add{display:grid;place-items:center;height:170px;cursor:pointer;color:var(--navy);font-weight:700;border-style:dashed}
 input[type=checkbox]{accent-color:var(--navy)}
+.wabtn{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:0 10px}.waic{display:inline-flex}.waic svg{width:26px;height:26px}
