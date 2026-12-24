@@ -182,6 +182,24 @@
     if (ST.settings.open === false) { main.appendChild(h('div', { class: 'empty', style: 'margin:30px 0' }, ['استقبال الطلبات متوقف مؤقتاً. جرّب تاني بعد شوية.'])); return main; }
     var s = ST.settings, saved = {}; try { saved = JSON.parse(localStorage.getItem('alis-web-cust') || '{}'); } catch (e) {}
     function inp(name, label, attrs, help) { var a = Object.assign({ class: 'in', name: name, id: 'f_' + name, value: saved[name] || '' }, attrs || {}); var el = a.tag === 'textarea' ? h('textarea', Object.assign({}, a, { tag: null, value: null }), [saved[name] || '']) : h('input', Object.assign({}, a, { tag: null })); return h('label', { class: 'f' + (attrs && attrs.full ? ' full' : ''), for: 'f_' + name }, [label, help ? h('small', null, [help]) : null, el]); }
+    function locField() {
+      var el = h('input', { class: 'in', name: 'loc', id: 'f_loc', value: saved.loc || '', dir: 'ltr', maxlength: 300, placeholder: 'https://maps.google.com/?q=...', inputmode: 'url' });
+      var msg = h('small', { class: 'locmsg', role: 'status' }), view = h('a', { class: 'locview', target: '_blank', rel: 'noopener', hidden: true }, ['عرض موقعي على الخريطة']);
+      function showView() { var v = el.value.trim(); view.hidden = !/^https?:\/\//.test(v); if (!view.hidden) view.href = v; }
+      function openMaps() { window.open('https://www.google.com/maps', '_blank', 'noopener'); msg.textContent = 'في خرائط جوجل: دوس مطوّل على مكانك ← مشاركة ← نسخ الرابط، وارجع الصقه هنا.'; }
+      var gps = h('button', { class: 'btn ghost locbtn', type: 'button', on: { click: function () {
+        if (!navigator.geolocation) return openMaps();
+        gps.disabled = true; msg.textContent = 'جاري تحديد موقعك…';
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          gps.disabled = false; var la = pos.coords.latitude.toFixed(6), lo = pos.coords.longitude.toFixed(6);
+          el.value = 'https://maps.google.com/?q=' + la + ',' + lo; showView();
+          msg.textContent = 'تم تسجيل موقعك. افتح «عرض موقعي على الخريطة» واتأكد إن العلامة على بيتك.';
+        }, function () { gps.disabled = false; openMaps(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      } } }, ['📍 حدد موقعي على خرائط جوجل']);
+      el.addEventListener('input', showView); showView();
+      return h('div', { class: 'f full' }, [h('label', { for: 'f_loc' }, ['لينك اللوكيشن (اختياري)']), h('small', null, ['يسهّل على المندوب يوصلك']),
+        h('div', { class: 'locrow' }, [gps, h('button', { class: 'btn ghost locbtn', type: 'button', on: { click: openMaps } }, ['فتح خرائط جوجل'])]), el, msg, view]);
+    }
     var gov = h('select', { class: 'in', name: 'city', id: 'f_city', required: true }, [h('option', { value: '' }, ['اختار المحافظة'])].concat(GOV.map(function (g) { return h('option', { value: g, selected: saved.city === g ? true : null }, [g]); })));
     var pays = h('div', { class: 'pays', role: 'radiogroup', 'aria-label': 'طريقة الدفع' });
     function pay(v, t, d, chk) { pays.appendChild(h('label', { class: 'pay' }, [h('input', { type: 'radio', name: 'pay', value: v, checked: chk || null }), h('span', null, [h('b', null, [t]), h('small', null, [d])])])); }
@@ -196,7 +214,7 @@
         h('label', { class: 'f', for: 'f_city' }, ['المحافظة', gov]),
         inp('area', 'المنطقة / الحي', { required: true, maxlength: 60 }),
         inp('address', 'العنوان بالتفصيل', { required: true, full: true, maxlength: 240, placeholder: 'الشارع، رقم العمارة، الدور، علامة مميزة' }),
-        inp('loc', 'لينك اللوكيشن (اختياري)', { full: true, dir: 'ltr', maxlength: 300, placeholder: 'https://maps.google.com/...' }, 'يسهّل على المندوب يوصلك'),
+        locField(),
         inp('notes', 'ملاحظات (اختياري)', { tag: 'textarea', full: true, maxlength: 500 })]),
       h('h2', { style: 'margin:20px 0 10px;color:var(--navy)' }, ['طريقة الدفع']), pays, err, h('div', { style: 'margin-top:14px' }, [btn])]);
     var sub = cartSub(), ship = sub >= Number(s.freeOver || 1e12) ? 0 : Number(s.shipping || 0);

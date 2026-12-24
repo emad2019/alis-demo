@@ -6,6 +6,27 @@
   var LOADERR = '', LASTN = -1, app = document.getElementById('app'), ME = null, TAB = 'orders', ORD = [], PRODS = [], SET = {}, chan = null, OF = 'active';
   var STS = { new: 'جديد', confirmed: 'تم التأكيد', preparing: 'جاري التجهيز', shipped: 'مع المندوب', delivered: 'تم التسليم', cancelled: 'ملغي' };
   var PAYN = { cod: 'عند الاستلام', instapay: 'إنستاباي', wallet: 'محفظة' };
+  var PAYW = { cod: 'الدفع عند الاستلام (كاش للمندوب)', instapay: 'إنستاباي', wallet: 'محفظة إلكترونية' };
+  /* رسالة واتساب للعميل حسب حالة الطلب */
+  function waMsg(o) {
+    var c = o.customer || {}, dd = Number(SET.deliveryDays) || 3, L = [];
+    var head = { new: 'تم استلام طلبك من Alis Store', confirmed: 'تم تأكيد طلبك من Alis Store', preparing: 'طلبك من Alis Store جاري تجهيزه', shipped: 'طلبك من Alis Store خرج مع المندوب', delivered: 'تم تسليم طلبك من Alis Store', cancelled: 'تم إلغاء طلبك من Alis Store' }[o.status] || 'طلبك من Alis Store';
+    L.push('أهلاً ' + (c.name || '') + '،', '');
+    L.push(head);
+    L.push('رقم الطلب: ' + o.code, '');
+    (o.items || []).forEach(function (i) { L.push('• ' + i.name + (i.size ? ' — مقاس ' + i.size : '') + (i.color ? ' — ' + i.color : '') + ' × ' + i.qty); });
+    if ((o.items || []).length) L.push('');
+    if (Number(o.shipping)) L.push('الشحن: ' + money(o.shipping));
+    L.push('إجمالي الطلب: ' + money(o.total));
+    L.push('طريقة الدفع: ' + (PAYW[o.payment] || o.payment));
+    if (o.status !== 'cancelled' && o.payment !== 'cod' && !o.proof_path) L.push('برجاء رفع صورة التحويل من صفحة «تتبّع طلبك» على الموقع لتأكيد الطلب.');
+    L.push('');
+    if (o.status === 'new' || o.status === 'confirmed' || o.status === 'preparing') L.push('سيتم التسليم خلال ' + (dd === 1 ? 'يوم عمل واحد' : dd === 2 ? 'يومين عمل' : dd + (dd <= 10 ? ' أيام' : ' يوم') + ' عمل') + '.');
+    else if (o.status === 'shipped') L.push('المندوب هيتواصل معاك قبل الوصول.');
+    if (c.city || c.address) L.push('عنوان التوصيل: ' + [c.city, c.address].filter(Boolean).join(' — '));
+    L.push('', o.status === 'cancelled' ? 'لو عندك أي استفسار تواصل معانا.' : 'شكراً لتسوقكم مع Alis Store');
+    return L.join('\n');
+  }
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
     if (attrs) for (var k in attrs) { var v = attrs[k]; if (v == null || v === false) continue;
@@ -85,7 +106,7 @@
       var c = o.customer || {}, sel = h('select', { class: 'in', 'aria-label': 'حالة الطلب ' + o.code, style: 'min-height:42px;width:auto' }, Object.keys(STS).map(function (k) { return h('option', { value: k, selected: o.status === k ? true : null }, [STS[k]]); }));
       sel.addEventListener('change', function () { var v = sel.value; if (v === 'cancelled' && !confirm('إلغاء الطلب ' + o.code + '؟')) { sel.value = o.status; return; }
         sb.from('store_orders').update({ status: v, updated_at: new Date().toISOString() }).eq('id', o.id).then(function (r) { if (r.error) { toast('ما اتحفظتش الحالة', true); sel.value = o.status; } else { o.status = v; toast('تم تحديث الحالة: ' + STS[v]); } }); });
-      var wa = 'https://wa.me/2' + String(c.phone || '').replace(/^2/, '') + '?text=' + encodeURIComponent('أهلاً ' + (c.name || '') + '، طلبك من Alis Store رقم ' + o.code + ' — ' + STS[o.status] + '. الإجمالي ' + money(o.total) + '.');
+      var wa = 'https://wa.me/2' + String(c.phone || '').replace(/^\+?2/, '') + '?text=' + encodeURIComponent(waMsg(o));
       var proofBtn = o.proof_path ? h('button', { class: 'btn ghost', type: 'button', on: { click: function () { sb.storage.from('proofs').createSignedUrl(o.proof_path, 120).then(function (r) { if (r.error) return toast('مش قادرين نفتح الصورة', true); window.open(r.data.signedUrl, '_blank', 'noopener'); }); } } }, ['عرض صورة التحويل']) : (o.payment !== 'cod' ? h('span', { class: 'note' }, ['لسه ما اترفعتش صورة تحويل']) : null);
       m.appendChild(h('article', { class: 'form', style: 'margin-bottom:12px;padding:16px' }, [
         h('div', { style: 'display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center' }, [h('div', null, [h('b', { class: 'code', style: 'font-size:18px' }, [o.code]), ' ', h('span', { class: 'st st-' + o.status }, [STS[o.status]])]), h('span', { class: 'note' }, [dt(o.created_at)])]),
@@ -204,10 +225,11 @@
       h('label', { class: 'f', style: 'flex-direction:row;align-items:center;gap:8px;margin-bottom:12px' }, [open, 'استقبال الطلبات شغال']),
       h('div', { class: 'fg' }, [inp('رسوم الشحن (ج.م)', 'shipping', { type: 'number', min: '0', step: '1', inputmode: 'numeric' }), inp('شحن مجاني للطلبات من (ج.م)', 'freeOver', { type: 'number', min: '0', step: '1', inputmode: 'numeric' }, 'سيبها فاضية لو مفيش شحن مجاني'),
         inp('رقم/حساب إنستاباي', 'instapay', { dir: 'ltr', maxlength: 60 }, 'لو فاضي، اختيار إنستاباي مش هيظهر للعميل'), inp('رقم المحفظة الإلكترونية', 'wallet', { dir: 'ltr', maxlength: 20 }, 'لو فاضي، اختيار المحفظة مش هيظهر'),
-        inp('تليفون المحل', 'phone', { dir: 'ltr', maxlength: 20 }), inp('واتساب المحل', 'whatsapp', { dir: 'ltr', maxlength: 20 })]),
+        inp('تليفون المحل', 'phone', { dir: 'ltr', maxlength: 20 }), inp('واتساب المحل', 'whatsapp', { dir: 'ltr', maxlength: 20 }),
+        inp('مدة التسليم (أيام)', 'deliveryDays', { type: 'number', min: '1', max: '30', step: '1', inputmode: 'numeric', placeholder: '3' }, 'بتظهر في رسالة الواتساب للعميل')]),
       h('div', { style: 'margin-top:14px' }, [h('button', { class: 'btn red', type: 'submit' }, ['حفظ الإعدادات'])])]);
     f.addEventListener('submit', function (e) { e.preventDefault(); var d = Object.assign({}, SET, { open: open.checked });
-      f.querySelectorAll('input[data-k]').forEach(function (i) { var k = i.dataset.k, v = i.value.trim(); d[k] = (k === 'shipping' || k === 'freeOver') ? (v === '' ? null : Number(v)) : v; });
+      f.querySelectorAll('input[data-k]').forEach(function (i) { var k = i.dataset.k, v = i.value.trim(); d[k] = (k === 'shipping' || k === 'freeOver' || k === 'deliveryDays') ? (v === '' ? null : Number(v)) : v; });
       sb.from('store_settings').update({ data: d }).eq('id', 1).then(function (r) { if (r.error) return toast('ما اتحفظتش الإعدادات', true); SET = d; toast('تم حفظ الإعدادات'); }); });
     m.appendChild(f);
   }
