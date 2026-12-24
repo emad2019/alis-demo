@@ -40,8 +40,11 @@
   function pimg(p, alt) { return p.images && p.images.length ? h('img', { src: img(p.images[0]), alt: alt || p.name, loading: 'lazy', decoding: 'async' }) : art(p); }
 
   /* ---------- السلة ---------- */
-  function cart() { try { var c = JSON.parse(localStorage.getItem(CK) || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; } }
-  function saveCart(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} updBadge(); }
+  /* السلة في الذاكرة أولاً، والتخزين المحلي نسخة احتياطية (بعض متصفحات الموبايل بتمنع التخزين أو بتمسحه) */
+  var MEM = (function () { try { var c = JSON.parse(localStorage.getItem(CK) || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; } })();
+  function cart() { return MEM.map(function (i) { return Object.assign({}, i); }); }
+  function saveCart(c) { MEM = (c || []).map(function (i) { return Object.assign({}, i); }); try { localStorage.setItem(CK, JSON.stringify(MEM)); } catch (e) {} updBadge(); }
+  window.addEventListener('storage', function (e) { if (e.key === CK) { try { var c = JSON.parse(e.newValue || '[]'); if (Array.isArray(c)) { MEM = c; updBadge(); } } catch (x) {} } });
   function cartCount() { return cart().reduce(function (a, i) { return a + i.qty; }, 0); }
   function cartLines() { return cart().map(function (i) { return { it: i, p: prod(i.id) }; }).filter(function (x) { return x.p; }); }
   function cartSub() { return cartLines().reduce(function (a, x) { return a + x.p.price * x.it.qty; }, 0); }

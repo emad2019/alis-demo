@@ -16,8 +16,7 @@
     L.push('رقم الطلب: ' + o.code, '');
     (o.items || []).forEach(function (i) { L.push('• ' + i.name + (i.size ? ' — مقاس ' + i.size : '') + (i.color ? ' — ' + i.color : '') + ' × ' + i.qty); });
     if ((o.items || []).length) L.push('');
-    if (Number(o.shipping)) L.push('الشحن: ' + money(o.shipping));
-    L.push('إجمالي الطلب: ' + money(o.total));
+    if (o.payment === 'cod') { if (Number(o.shipping)) L.push('الشحن: ' + money(o.shipping)); L.push('إجمالي الطلب: ' + money(o.total)); }
     L.push('طريقة الدفع: ' + (PAYW[o.payment] || o.payment));
     if (o.status !== 'cancelled' && o.payment !== 'cod' && !o.proof_path) L.push('برجاء رفع صورة التحويل من صفحة «تتبّع طلبك» على الموقع لتأكيد الطلب.');
     L.push('');
