@@ -90,7 +90,7 @@
   }
   function mapPicker(cur, done) {
     var m0 = String(cur || '').match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/), start = m0 ? [Number(m0[1]), Number(m0[2])] : [29.9668, 30.9276];
-    var box = h('div', { class: 'mapbox', dir: 'ltr' }), st = h('p', { class: 'mapst', role: 'status' }, ['حرّك الخريطة لحد ما العلامة الحمرا تبقى على بيتك بالظبط.']);
+    var box = h('div', { class: 'mapbox', dir: 'ltr' }), st = h('p', { class: 'mapst', role: 'status' }, ['حرّك الخريطة لحد ما العلامة تبقى على بيتك بالظبط.']);
     var gps = h('button', { class: 'btn ghost', type: 'button' }, ['موقعي الحالي']), ok = h('button', { class: 'btn red', type: 'button' }, ['تأكيد الموقع']), cancel = h('button', { class: 'btn ghost', type: 'button' }, ['إلغاء']);
     var dlg = h('div', { class: 'mapdlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'تحديد الموقع على الخريطة' }, [h('div', { class: 'mapcard' }, [h('h2', null, ['حدد موقع التوصيل']), st, h('div', { class: 'mapwrap' }, [box, h('img', { class: 'mappin', src: 'assets/leaflet/pin.png', alt: '' })]), h('div', { class: 'mapact' }, [gps, h('span', { style: 'flex:1' }), cancel, ok])])]);
     document.body.appendChild(dlg); document.body.style.overflow = 'hidden';
