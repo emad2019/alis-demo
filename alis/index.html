@@ -10939,6 +10939,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       JSON.stringify(S.shifts.map((s) => (s.moves || []).length + s.status)),
       JSON.stringify((S.journals || []).map((j) => j.id)),
       JSON.stringify((S.expenses || []).map((e) => e.id + (e.void ? "v" : "") + e.amt)),
+      JSON.stringify((S.settles || []).map((e) => e.id + (e.void ? "v" : ""))),
       C().obInvFixed ? 1 : 0,
       JSON.stringify(S.products.map((p) => p.cost))
     ].join("|");
@@ -11021,6 +11022,11 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       if (e.void) continue;
       add(e.date, "سند صرف مصروف", "EX-" + String(e.no).padStart(5, "0"), accN(e.acc) + (e.note ? " — " + e.note : "") + (e.payee ? " — " + e.payee : ""), [{ a: e.acc, dr: +e.amt }, { a: e.from || "1101", cr: +e.amt }]);
     }
+    for (const t of S.settles || []) {
+      if (t.void) continue;
+      const fa = t.src === "1104" ? "5210" : "5211", net = r2(+t.gross - (+t.fee || 0));
+      add(t.date, "تسوية تحصيلات", "ST-" + String(t.no).padStart(5, "0"), "تسوية " + accN(t.src) + (t.party ? " — " + t.party : "") + (t.ref ? " — " + t.ref : ""), [{ a: t.to, dr: net }, { a: fa, dr: +t.fee || 0 }, { a: t.src, cr: +t.gross }]);
+    }
     for (const j of S.journals || []) add(j.date, "قيد يدوي", "JV-" + String(j.no).padStart(5, "0"), j.memo, j.lines.map((l) => ({ ...l })), { manual: j.id });
     const inv = r2(S.products.reduce((a, p) => a + Math.max(0, pStock(p, null)) * (+p.cost || 0), 0)), bk = r2(E.reduce((a, e) => a + e.lines.filter((l) => l.a === "1301").reduce((b, l) => b + l.dr - l.cr, 0), 0)), od = r2(inv - bk);
     const first = E.reduce((m, e) => e.date < m ? e.date : m, bizDate());
@@ -11089,7 +11095,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       R.tables.push(T1("حقوق الملكية", [{ h: "الحساب", f: "t", w: 40 }, { h: "الرصيد", f: "m", w: 18, s: 1 }], Q, { label: "إجمالي حقوق الملكية", note: "إجمالي الأصول = إجمالي الخصوم + إجمالي حقوق الملكية." }));
     } else if (k === "fin") {
       const b = accBal2(T2), p = plOf2(F, T2);
-      R.tables.push(T1("النقدية والأرصدة", [{ h: "البند", f: "t", w: 40 }, { h: "الرصيد", f: "m", w: 18 }], [["الخزينة (النقدية)", b["1101"]], ["البنك", b["1102"]], ["المحافظ الإلكترونية", b["1103"]], ["مستحقات بوابات الدفع والشحن", b["1104"]], ["مستحق على العملاء (آجل)", b["1201"]], ["قيمة المخزون بالتكلفة", b["1301"]], ["مستحق للموردين", -b["2101"]], ["أرصدة وقسائم العملاء", -b["2201"]]], { total: false }));
+      R.tables.push(T1("النقدية والأرصدة", [{ h: "البند", f: "t", w: 40 }, { h: "الرصيد", f: "m", w: 18 }], [["الخزينة (النقدية)", b["1101"]], ["البنك", b["1102"]], ["المحافظ الإلكترونية", b["1103"]], ["مستحق على شركات الشحن", b["1104"]], ["مستحقات الفيزا تحت التسوية", b["1105"]], ["مستحقات بوابات الدفع", b["1106"]], ["مستحق على العملاء (آجل)", b["1201"]], ["قيمة المخزون بالتكلفة", b["1301"]], ["مستحق للموردين", -b["2101"]], ["أرصدة وقسائم العملاء", -b["2201"]]], { total: false }));
       R.tables.push(T1("نتيجة الفترة", [{ h: "البند", f: "t", w: 40 }, { h: "المبلغ", f: "m", w: 18 }], [["صافي المبيعات", p.net], ["تكلفة البضاعة المباعة", p.cg], ["مجمل الربح", p.gp], ["المصروفات وفروق الخزينة والجرد", r2(p.ex + p.sh + p.iv)], [p.np >= 0 ? "صافي الربح" : "صافي الخسارة", p.np]], { total: false }));
       const cl = accBal2(bizDate()), E = journalAll2(), dr = r2(E.reduce((a, e) => a + e.lines.reduce((x, l) => x + l.dr, 0), 0)), crr = r2(E.reduce((a, e) => a + e.lines.reduce((x, l) => x + l.cr, 0), 0));
       const invV = r2(S.products.reduce((a, p2) => a + Math.max(0, pStock(p2, null)) * (+p2.cost || 0), 0)), arV = r2(S.customers.reduce((a, c) => a + (+c.debt || 0), 0)), apV = r2(S.suppliers.reduce((a, x) => a + supBal2(x), 0));
@@ -11113,7 +11119,13 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     const t = (k, l) => `<button class="${ac.tab === k ? "on" : ""}" data-ac="${k}">${l}</button>`;
     const td = today(), pre = (l, f, t2) => `<button class="chip" data-acf="${f}" data-act="${t2}" aria-pressed="${ac.from === f && ac.to === t2}">${l}</button>`;
     let body = "";
-    if (ac.tab === "exp") {
+    if (ac.tab === "set") {
+      const bl = accBal2(bizDate()), L = (S.settles || []).filter((e) => e.date >= ac.from && e.date <= ac.to).sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : b.no - a.no);
+      const card = (c, l) => `<div class="kpi"><span>${l}</span><b>${esc(num(bl[c]))}</b><small><button class="btn sm pri" data-a="setnew" data-id="${c}">تسوية</button></small></div>`;
+      body = `<div class="kpis" style="margin-bottom:12px">${card("1104", "مستحق على شركات الشحن")}${card("1105", "مبيعات فيزا تحت التسوية")}${card("1106", "مستحق على بوابات الدفع")}</div>
+  <div class="scroll"><table class="acct"><thead><tr><th>رقم</th><th>التاريخ</th><th>الجهة</th><th>البيان</th><th class="n">المبلغ المحصّل</th><th class="n">العمولة</th><th class="n">الصافي</th><th>اتحصّل في</th><th></th></tr></thead><tbody>${L.map((e) => `<tr style="${e.void ? "opacity:.5;text-decoration:line-through" : ""}"><td>ST-${String(e.no).padStart(5, "0")}</td><td>${esc(e.date)}</td><td>${esc(accN(e.src))}${e.party ? " — " + esc(e.party) : ""}</td><td>${esc(e.ref || "")}</td><td class="n">${esc(num(e.gross))}</td><td class="n">${esc(num(e.fee || 0))}</td><td class="n">${esc(num(r2(e.gross - (e.fee || 0))))}</td><td>${esc(accN(e.to))}</td><td>${e.void ? '<span class="mut">ملغي</span>' : `<button class="btn sm" data-a="setvoid" data-id="${esc(e.id)}">إلغاء</button>`}</td></tr>`).join("") || '<tr><td colspan="9" class="empty">لا توجد تسويات في الفترة — اضغط «تسوية» على الجهة اللي حوّلتلك فلوس</td></tr>'}</tbody></table></div>
+  <p class="mut adm">للإدارة: مبيعات الفيزا بتتسجل على «مستحقات ماكينات الفيزا» لحد ما البنك يحوّل الصافي، وطلبات الدفع عند الاستلام على «مستحقات شركات الشحن» لحد ما الشركة تحوّل. التسوية بتنزّل المستحق، وتسجل العمولة كمصروف، والصافي يدخل الحساب اللي اخترته.</p>`;
+    } else if (ac.tab === "exp") {
       const L = (S.expenses || []).filter((e) => e.date >= ac.from && e.date <= ac.to).sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : b.no - a.no);
       const tot = L.filter((e) => !e.void).reduce((a, e) => a + +e.amt, 0);
       body = `<div class="row" style="margin-bottom:10px"><button class="btn pri" data-a="expnew">+ سند صرف مصروف</button><span class="sp"></span><b>إجمالي المصروفات في الفترة: ${esc(money(tot))}</b></div><div class="scroll"><table class="acct"><thead><tr><th>رقم السند</th><th>التاريخ</th><th>البند</th><th>البيان</th><th>المستفيد</th><th>مدفوع من</th><th class="n">المبلغ</th><th></th></tr></thead><tbody>${L.map((e) => `<tr style="${e.void ? "opacity:.5;text-decoration:line-through" : ""}"><td>EX-${String(e.no).padStart(5, "0")}</td><td>${esc(e.date)}</td><td>${esc(accN(e.acc))}</td><td>${esc(e.note || "")}</td><td>${esc(e.payee || "")}</td><td>${esc(accN(e.from))}</td><td class="n">${esc(num(e.amt))}</td><td>${e.void ? '<span class="mut">ملغي</span>' : `<button class="btn sm" data-a="expvoid" data-id="${esc(e.id)}">إلغاء</button>`}</td></tr>`).join("") || '<tr><td colspan="8" class="empty">لا توجد مصروفات في الفترة — اضغط «+ سند صرف مصروف»</td></tr>'}</tbody></table></div>`;
@@ -11137,7 +11149,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     }
     $("#main").innerHTML = `<div class="card"><div class="row"><label class="f">من<input type="date" id="acF" value="${ac.from}"></label><label class="f">إلى<input type="date" id="acT" value="${ac.to}"></label>
   <div class="chips">${pre("اليوم", td, td)}${pre("هذا الشهر", td.slice(0, 8) + "01", td)}${pre("هذا العام", td.slice(0, 5) + "01-01", td)}</div><span class="sp"></span>${ac.tab !== "coa" ? `<button class="btn" data-a="acprint">طباعة / تصدير إكسيل</button>` : ""}</div></div>
- <div class="card"><div class="tabs">${t("fin", "الملخص المالي")}${t("exp", "المصروفات")}${t("jr", "قيود اليومية")}${t("coa", "دليل الحسابات")}${t("gl", "دفتر الأستاذ")}${t("tb", "ميزان المراجعة")}${t("pl", "قائمة الدخل")}${t("bs", "الميزانية العمومية")}</div>${body}
+ <div class="card"><div class="tabs">${t("fin", "الملخص المالي")}${t("exp", "المصروفات")}${t("set", "تسويات التحصيل")}${t("jr", "قيود اليومية")}${t("coa", "دليل الحسابات")}${t("gl", "دفتر الأستاذ")}${t("tb", "ميزان المراجعة")}${t("pl", "قائمة الدخل")}${t("bs", "الميزانية العمومية")}</div>${body}
  <p class="mut adm">للإدارة: القيود تتولد تلقائياً ولحظياً من فواتير البيع والمرتجعات والمشتريات وسداد الموردين وتحصيل الآجل وحركات الخزينة والجرد. القيد اليدوي للأرصدة الافتتاحية ورأس المال والمصروفات خارج الوردية. للربط ببرنامج محاسبة خارجي: صدّر «قيود اليومية» لملف إكسيل.</p></div>`;
     $("#acF").onchange = (e) => {
       ac.from = e.target.value;
@@ -11167,6 +11179,28 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       ac.tab = "exp";
       render2();
       toast2("تم حفظ سند الصرف");
+    };
+  }, settleForm2 = function(src) {
+    const bl = accBal2(bizDate()), out = r2(bl[src] || 0), isC = src === "1104";
+    open2(`<h2>تسوية: ${esc(accN(src))}</h2><p>المستحق حالياً: <b>${esc(money(out))}</b></p><div class="fg"><label class="f">التاريخ<input type="date" id="std" value="${bizDate()}"></label><label class="f">${isC ? "اسم شركة الشحن" : src === "1105" ? "البنك / الماكينة" : "اسم البوابة"}<input id="stp" maxlength="60" placeholder="${isC ? "مثال: بوسطة / أرامكس / مندوب المحل" : src === "1105" ? "مثال: البنك الأهلي — ماكينة 1" : "مثال: Paymob"}"></label>
+ <label class="f">المبلغ المحصّل (إجمالي)<input type="number" id="stg" min="0.01" step="0.01" inputmode="decimal" value="${out > 0 ? out : ""}"></label><label class="f">${isC ? "عمولة الشحن / التحصيل" : "عمولة البنك / البوابة"}<input type="number" id="stf" min="0" step="0.01" inputmode="decimal" value="0"></label>
+ <label class="f">الصافي اتحصّل في<select id="stt">${PAID_FROM.map((p) => `<option value="${p[0]}" ${(isC ? "1101" : "1102") === p[0] ? "selected" : ""}>${esc(p[1])}</option>`).join("")}</select></label><label class="f">مرجع / ملاحظة<input id="str" maxlength="120" placeholder="مثال: كشف تحويل 15/12 أو أرقام الطلبات"></label></div>
+ <p id="stn" class="mut"></p><div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn pri" id="stok">حفظ التسوية</button></div>`);
+    const upd = () => {
+      const g = +$("#stg").value || 0, f = +$("#stf").value || 0;
+      $("#stn").textContent = `الصافي اللي هيدخل: ${money(r2(g - f))}${g > out + 9e-3 ? " — تنبيه: المبلغ أكبر من المستحق المسجل" : ""}`;
+    };
+    $("#md").oninput = upd;
+    upd();
+    $("#stok").onclick = async () => {
+      const g = r2(+$("#stg").value), f = r2(+$("#stf").value || 0);
+      if (!(g > 0)) return toast2("اكتب المبلغ المحصّل");
+      if (f < 0 || f > g) return toast2("العمولة لازم تكون بين صفر والمبلغ المحصّل");
+      await put("settles", { id: uid(), no: Math.max(0, ...(S.settles || []).map((e) => +e.no || 0)) + 1, date: $("#std").value || bizDate(), src, party: $("#stp").value.trim(), gross: g, fee: f, to: $("#stt").value, ref: $("#str").value.trim(), user: me.id, ts: Date.now() });
+      close2();
+      ac.tab = "set";
+      render2();
+      toast2("تم حفظ التسوية");
     };
   }, journalForm2 = function() {
     const d = bizDate();
@@ -11335,7 +11369,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       showRec2(u, code);
     };
   };
-  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, journalForm = journalForm2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
+  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const EN_DICT = (
     /*DICT*/
@@ -11525,7 +11559,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     d.setDate(d.getDate() + n);
     return today(d);
   };
-  const COLS = ["products", "sales", "customers", "suppliers", "purchases", "shifts", "orders", "promos", "moves", "journals", "expenses"];
+  const COLS = ["products", "sales", "customers", "suppliers", "purchases", "shifts", "orders", "promos", "moves", "journals", "expenses", "settles"];
   const DEF = {
     store: { name: "Alis Store", sub: "ملابس لوكال براند ومستوردة", addr: "", phone: "", web: "", social: "", rin: "", brCode: "0", posSerial: "", activity: "" },
     vatOn: true,
@@ -11865,7 +11899,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     const r = TABS.find((x) => x[0] === t);
     return r && me && r[2].includes(me.role);
   };
-  const ACSUB = [["fin", "الملخص المالي", "dollar"], ["exp", "المصروفات", "dollar"], ["jr", "قيود اليومية", "report"], ["gl", "دفتر الأستاذ", "history"], ["tb", "ميزان المراجعة", "sheet"], ["pl", "قائمة الدخل", "chart"], ["bs", "الميزانية العمومية", "shield"], ["coa", "دليل الحسابات", "report"]];
+  const ACSUB = [["fin", "الملخص المالي", "dollar"], ["exp", "المصروفات", "dollar"], ["set", "تسويات التحصيل", "swap"], ["jr", "قيود اليومية", "report"], ["gl", "دفتر الأستاذ", "history"], ["tb", "ميزان المراجعة", "sheet"], ["pl", "قائمة الدخل", "chart"], ["bs", "الميزانية العمومية", "shield"], ["coa", "دليل الحسابات", "report"]];
   const NAVG = [["dash"], ["sales", "المبيعات", "cart", ["pos", "returns", "orders", "customers", "promos"]], ["inv", "المخزون والمشتريات", "box", ["products", "stock", "purchases"]], ["gl", "الحسابات العامة", "dollar", ["acct", "shifts"]], ["reports"], ["settings"]];
   document.addEventListener("click", (e) => {
     if (!e.target.closest || !e.target.closest(".ng")) closeNg2();
@@ -12490,9 +12524,11 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   }
   const ACC = [
     ["1101", "الخزينة (النقدية)", "A"],
-    ["1102", "البنك والفيزا وإنستاباي", "A"],
+    ["1102", "البنك وإنستاباي", "A"],
     ["1103", "المحافظ الإلكترونية", "A"],
-    ["1104", "مستحقات بوابات الدفع والشحن", "A"],
+    ["1104", "مستحقات شركات الشحن (تحصيل عند الاستلام)", "A"],
+    ["1105", "مستحقات ماكينات الفيزا (تحت التسوية)", "A"],
+    ["1106", "مستحقات بوابات الدفع الإلكتروني", "A"],
     ["1201", "العملاء (ذمم مدينة)", "A"],
     ["1301", "المخزون", "A"],
     ["2101", "الموردون (ذمم دائنة)", "L"],
@@ -12513,6 +12549,8 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     ["5207", "صيانة وإصلاحات", "X"],
     ["5208", "نقل وشحن", "X"],
     ["5209", "مصروفات أخرى", "X"],
+    ["5210", "عمولات شركات الشحن والتوصيل", "X"],
+    ["5211", "عمولات الفيزا وبوابات الدفع", "X"],
     ["5301", "عجز وزيادة الخزينة", "X"],
     ["5401", "فروق الجرد وتسويات المخزون", "X"],
     ["5402", "هالك مرتجعات معيبة", "X"]
@@ -12520,7 +12558,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   const ACG = { A: "الأصول", L: "الخصوم", E: "حقوق الملكية", R: "الإيرادات", X: "المصروفات" };
   const EXP_ACCS = ["5202", "5203", "5204", "5205", "5206", "5207", "5208", "5209"], PAID_FROM = [["1101", "الخزينة (النقدية)"], ["1102", "البنك"], ["1103", "المحافظ الإلكترونية"]];
   const accN = (c) => (ACC.find((a) => a[0] === c) || [c, c])[1], accT = (c) => (ACC.find((a) => a[0] === c) || [])[2], debitNat = (c) => ["A", "X"].includes(accT(c)) || c === "4102" || c === "4103";
-  const PAYACC = { cash: "1101", card: "1102", insta: "1102", wallet: "1103", online: "1104", cod: "1104", deferred: "1201", credit: "2201", voucher: "2201", points: "4103" };
+  const PAYACC = { cash: "1101", card: "1105", insta: "1102", wallet: "1103", online: "1106", cod: "1104", deferred: "1201", credit: "2201", voucher: "2201", points: "4103" };
   let jCache = null, jKey = "", jPlug = 0;
   let ac = { tab: "fin", acc: "1101", from: "", to: "" };
   const WEB = { url: "https://ayragopspprkcyiwhgbz.supabase.co", key: "sb_publishable_erpP3xwW9-HmlzVsTnafhg_bD_v8_q3", site: "https://alisstore.pages.dev" };
@@ -12871,6 +12909,20 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         return journalForm2();
       case "expnew":
         return expForm2();
+      case "setnew":
+        return settleForm2(id);
+      case "setvoid":
+        return ask2("إلغاء التسوية؟ هتفضل ظاهرة كملغية ومش هتتحسب في القيود.", async () => {
+          const e2 = S.settles.find((x) => x.id === id);
+          if (e2) {
+            e2.void = true;
+            e2.voidBy = me.id;
+            e2.voidAt = Date.now();
+            await put("settles", e2);
+          }
+          render2();
+          toast2("تم إلغاء التسوية");
+        });
       case "obfix":
         return ask2("تثبيت رصيد المخزون الافتتاحي كقيد دائم؟", async () => {
           const E = journalAll2(), ob = E.find((e2) => e2.plug);
