@@ -11250,9 +11250,8 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       toast2("تم حفظ القيد");
     };
   }, webSettings2 = function() {
-    return `<p>اربط السيستم بموقع <a href="${WEB.site}" target="_blank" rel="noopener">${WEB.site}</a> عشان طلبات الموقع تنزل في «طلبات المتجر الإلكتروني»، والأسعار والمخزون يتنشروا على الموقع.</p>
- <div id="webBox" class="card" style="margin-top:10px"><p class="mut">جاري التحقق من الربط…</p></div>
- <p class="adm">للإدارة: الدخول هنا بحساب موظف من لوحة المتجر (Supabase). السيستم بيسحب الطلبات كل دقيقتين وبينشر المخزون والأسعار لوحده طول ما هو متصل بالنت. الصور والوصف وإظهار المنتج بيتعملوا من لوحة المتجر ${WEB.site}/admin</p>`;
+    return `<div id="webBox" class="card"><p class="mut">جاري التحقق من الربط…</p></div>
+ <p class="adm">للإدارة: الربط بيخلي طلبات الموقع تنزل في «طلبات المتجر الإلكتروني»، والأسعار والمخزون يتنشروا على الموقع. الدخول هنا بحساب موظف من لوحة المتجر (Supabase). السيستم بيسحب الطلبات كل دقيقتين وبينشر المخزون والأسعار لوحده طول ما هو متصل بالنت. الصور والوصف وإظهار المنتج بيتعملوا من لوحة المتجر ${WEB.site}/admin</p>`;
   }, vSettings2 = function() {
     const c = C(), t = (k, l) => `<button class="${seTab === k ? "on" : ""}" data-se="${k}">${l}</button>`;
     let b = "";
@@ -12701,7 +12700,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       };
       return;
     }
-    box.innerHTML = `<div class="fg"><label class="f">إيميل حساب المتجر<input id="wem" type="email" dir="ltr" autocomplete="username"></label><label class="f">كلمة المرور<input id="wpw" type="password" dir="ltr" autocomplete="current-password"></label></div><p id="wer" class="bad"></p><button class="btn pri" id="wgo">ربط المتجر</button>`;
+    box.innerHTML = `<p>المتجر: <a href="${WEB.site}" target="_blank" rel="noopener" dir="ltr">${WEB.site.replace(/^https?:\/\//, "")}</a> — غير مربوط</p><div class="fg"><label class="f">إيميل حساب المتجر<input id="wem" type="email" dir="ltr" autocomplete="username"></label><label class="f">كلمة المرور<input id="wpw" type="password" dir="ltr" autocomplete="current-password"></label></div><p id="wer" class="bad"></p><button class="btn pri" id="wgo">ربط المتجر</button>`;
     $("#wgo").onclick = async () => {
       $("#wer").textContent = "";
       const r = await webC.auth.signInWithPassword({ email: $("#wem").value.trim(), password: $("#wpw").value });
