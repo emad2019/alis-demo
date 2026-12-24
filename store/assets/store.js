@@ -152,16 +152,17 @@
     main.appendChild(h('div', { class: 'crumb' }, [h('a', { href: '#/' }, ['المنتجات']), p.category ? ' ‹ ' : '', p.category ? h('a', { href: '#/c/' + encodeURIComponent(p.category) }, [p.category]) : null, ' ‹ ', p.name]));
     var cur = 0, mainImg = h('div', { class: 'main' }, [pimg(p)]), thumbs = h('div', { class: 'thumbs' });
     (p.images || []).forEach(function (src, i) { thumbs.appendChild(h('button', { type: 'button', 'aria-label': 'صورة ' + (i + 1), 'aria-pressed': String(i === 0), on: { click: function () { cur = i; mainImg.textContent = ''; mainImg.appendChild(h('img', { src: img(src), alt: p.name })); thumbs.querySelectorAll('button').forEach(function (b, j) { b.setAttribute('aria-pressed', String(j === i)); }); } } }, [h('img', { src: img(src), alt: '' })])); });
+    var grp = {}, err = h('div', { class: 'err', role: 'alert' });
     var size = p.sizes.length === 1 ? p.sizes[0] : '', color = p.colors.length === 1 ? p.colors[0] : '', qty = 1;
     function optGroup(title, arr, set) { if (!arr.length) return null; var g = h('div', { class: 'opts', role: 'group', 'aria-label': title });
-      arr.forEach(function (v) { g.appendChild(h('button', { type: 'button', 'aria-pressed': String(arr.length === 1), on: { click: function (e) { set(v); g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); e.currentTarget.setAttribute('aria-pressed', 'true'); } } }, [v])); });
-      return h('div', { class: 'opt' }, [h('b', null, [title]), g]); }
+      arr.forEach(function (v) { g.appendChild(h('button', { type: 'button', 'aria-pressed': String(arr.length === 1), on: { click: function (e) { set(v); g.classList.remove('need'); err.textContent = ''; g.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); e.currentTarget.setAttribute('aria-pressed', 'true'); } } }, [v])); });
+      grp[title] = g; return h('div', { class: 'opt' }, [h('b', null, [title]), g]); }
+    function need(t, msg) { var g = grp[t]; err.textContent = msg; toast(msg); if (g) { g.classList.add('need'); g.scrollIntoView({ block: 'center', behavior: 'smooth' }); var b = g.querySelector('button'); if (b) b.focus({ preventScroll: true }); } }
     var out = h('output', null, ['1']);
     var qtyBox = h('div', { class: 'qty' }, [h('button', { type: 'button', 'aria-label': 'تقليل', on: { click: function () { if (qty > 1) qty--; out.textContent = qty; } } }, ['−']), out, h('button', { type: 'button', 'aria-label': 'زيادة', on: { click: function () { if (qty < Math.min(10, p.stock)) qty++; out.textContent = qty; } } }, ['+'])]);
-    var err = h('div', { class: 'err', role: 'alert' });
     var addBtn = h('button', { class: 'btn red', type: 'button', disabled: p.stock <= 0, on: { click: function () {
-      if (p.sizes.length && !size) { err.textContent = 'اختار المقاس الأول'; return; }
-      if (p.colors.length && !color) { err.textContent = 'اختار اللون الأول'; return; }
+      if (p.sizes.length && !size) { need('المقاس', 'اختار المقاس الأول، وبعدين دوس «أضف للسلة»'); return; }
+      if (p.colors.length && !color) { need('اللون', 'اختار اللون الأول، وبعدين دوس «أضف للسلة»'); return; }
       err.textContent = ''; addToCart(p.id, qty, size, color); } } }, [p.stock > 0 ? 'أضف للسلة' : 'نفدت الكمية']);
     main.appendChild(h('div', { class: 'pdp' }, [h('div', { class: 'gal' }, [mainImg, (p.images || []).length > 1 ? thumbs : null]),
       h('div', null, [p.origin ? h('span', { class: 'note' }, [p.origin === 'مستورد' ? 'مستورد' : 'لوكال براند']) : null, h('h1', null, [p.name]),

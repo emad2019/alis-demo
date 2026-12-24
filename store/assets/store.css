@@ -92,6 +92,7 @@ html[dir=rtl] .search input{padding:0 42px 0 14px}
 .opts{display:flex;gap:8px;flex-wrap:wrap}
 .opts button{min-width:52px;min-height:44px;border:1px solid #bcc6d6;background:#fff;border-radius:10px;cursor:pointer;padding:0 14px;font-weight:500}
 .opts button[aria-pressed="true"]{border-color:var(--navy);background:var(--navy);color:#fff}
+.opts.need{outline:2px solid #b3261e;outline-offset:6px;border-radius:12px}
 .qty{display:inline-flex;align-items:center;border:1px solid #bcc6d6;border-radius:10px;overflow:hidden;background:#fff}
 .qty button{width:44px;height:46px;border:0;background:#fff;cursor:pointer;font-size:20px;color:var(--navy)}
 .qty output{min-width:44px;text-align:center;font-weight:700}
