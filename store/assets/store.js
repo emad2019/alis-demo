@@ -39,45 +39,6 @@
   function art(p) { var ch = (p && p.name || 'A').trim().charAt(0); return h('div', { class: 'ph-art', 'aria-hidden': 'true' }, [h('span', null, [ch])]); }
   function pimg(p, alt) { return p.images && p.images.length ? h('img', { src: img(p.images[0]), alt: alt || p.name, loading: 'lazy', decoding: 'async' }) : art(p); }
 
-  /* ---------- اختيار اللوكيشن على الخريطة (Leaflet + OpenStreetMap، محلي بدون سكربتات خارجية) ---------- */
-  var LF = null;
-  function loadLeaflet() {
-    if (LF) return LF;
-    LF = new Promise(function (ok, no) {
-      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/leaflet/leaflet.css'; document.head.appendChild(l);
-      var s = document.createElement('script'); s.src = 'assets/leaflet/leaflet.js'; s.onload = function () { ok(window.L); }; s.onerror = function () { LF = null; no(new Error('leaflet')); }; document.head.appendChild(s);
-    });
-    return LF;
-  }
-  function mapPicker(cur, done) {
-    var m0 = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(cur || ''), start = m0 ? [+m0[1], +m0[2]] : null;
-    var box = h('div', { class: 'mapbox' }), info = h('p', { class: 'maphint', role: 'status' }, ['دوس على مكانك بالظبط على الخريطة، أو استخدم «موقعي الحالي».']);
-    var okB = h('button', { class: 'btn red', type: 'button', disabled: true }, ['تأكيد الموقع']);
-    var meB = h('button', { class: 'btn ghost', type: 'button' }, ['📍 موقعي الحالي']);
-    var close = function () { ov.remove(); document.removeEventListener('keydown', esc); };
-    var esc = function (e) { if (e.key === 'Escape') close(); };
-    var ov = h('div', { class: 'mapov', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mapT' }, [h('div', { class: 'mappn' }, [
-      h('header', null, [h('h2', { id: 'mapT' }, ['حدد مكان التوصيل']), h('button', { class: 'icbtn', type: 'button', 'aria-label': 'إغلاق', on: { click: function () { close(); } } }, [ic('x')])]),
-      box, info, h('div', { class: 'mapact' }, [meB, okB])])]);
-    document.body.appendChild(ov); document.addEventListener('keydown', esc);
-    loadLeaflet().then(function (L) {
-      var map = L.map(box, { zoomControl: true, attributionControl: true }).setView(start || [29.9668, 30.9442], start ? 17 : 12), mk = null, pos = start;
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
-      var icon = L.icon({ iconUrl: 'assets/leaflet/images/marker-icon.png', iconRetinaUrl: 'assets/leaflet/images/marker-icon-2x.png', shadowUrl: 'assets/leaflet/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], shadowSize: [41, 41] });
-      function put(ll, zoom) { pos = [ll.lat, ll.lng]; if (!mk) { mk = L.marker(ll, { draggable: true, icon: icon }).addTo(map); mk.on('dragend', function () { var p = mk.getLatLng(); pos = [p.lat, p.lng]; }); } else mk.setLatLng(ll); if (zoom) map.setView(ll, 17); okB.disabled = false; info.textContent = 'تقدر تسحب العلامة لو محتاج تظبط المكان، وبعدين دوس «تأكيد الموقع».'; }
-      if (start) put(L.latLng(start[0], start[1]));
-      map.on('click', function (e) { put(e.latlng); });
-      meB.onclick = function () {
-        if (!navigator.geolocation) { info.textContent = 'المتصفح ده مش بيدعم تحديد الموقع — دوس على مكانك على الخريطة.'; return; }
-        info.textContent = 'جاري تحديد موقعك…'; meB.disabled = true;
-        navigator.geolocation.getCurrentPosition(function (p) { meB.disabled = false; put(L.latLng(p.coords.latitude, p.coords.longitude), true); },
-          function () { meB.disabled = false; info.textContent = 'مقدرناش نحدد موقعك تلقائياً (اتأكد إن الـ GPS شغال وإنك سمحت للموقع). دوس على مكانك على الخريطة.'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-      };
-      okB.onclick = function () { if (!pos) return; done(pos[0].toFixed(6), pos[1].toFixed(6)); close(); };
-      setTimeout(function () { map.invalidateSize(); }, 60);
-    }).catch(function () { info.textContent = 'الخريطة مش بتحمّل دلوقتي — الصق لينك من خرائط جوجل في الخانة.'; });
-  }
-
   /* ---------- اختيار اللوكيشن على الخريطة (Leaflet + OpenStreetMap) ---------- */
   var LF = null;
   function loadLeaflet() {
@@ -88,7 +49,23 @@
     });
     return LF;
   }
-  function mapPicker(cur, done) {
+  /* البحث عن العنوان على الخريطة (Nominatim — OpenStreetMap) */
+  var GEO = {};
+  function geocode(parts) {
+    var tries = [], seen = {};
+    [[parts.address, parts.area, parts.city], [parts.area, parts.city], [parts.city]].forEach(function (a, i) { var q = a.filter(Boolean).join('، '); if (q && !seen[q]) { seen[q] = 1; tries.push({ q: q, lvl: i }); } });
+    function one(k) {
+      if (k >= tries.length) return Promise.resolve(null);
+      var t = tries[k];
+      if (GEO[t.q] !== undefined) return GEO[t.q] ? Promise.resolve(Object.assign({ lvl: t.lvl }, GEO[t.q])) : one(k + 1);
+      return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=eg&accept-language=ar&q=' + encodeURIComponent(t.q + '، مصر'))
+        .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+        .then(function (d) { var x = d && d[0] ? { lat: Number(x0(d).lat), lon: Number(x0(d).lon) } : null; GEO[t.q] = x; return x ? Object.assign({ lvl: t.lvl }, x) : one(k + 1); });
+    }
+    function x0(d) { return d[0]; }
+    return one(0);
+  }
+  function mapPicker(cur, done, parts) {
     var m0 = String(cur || '').match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/), start = m0 ? [Number(m0[1]), Number(m0[2])] : [29.9668, 30.9276];
     var box = h('div', { class: 'mapbox', dir: 'ltr' }), st = h('p', { class: 'mapst', role: 'status' }, ['حرّك الخريطة لحد ما العلامة تبقى على بيتك بالظبط.']);
     var gps = h('button', { class: 'btn ghost', type: 'button' }, ['موقعي الحالي']), ok = h('button', { class: 'btn red', type: 'button' }, ['تأكيد الموقع']), cancel = h('button', { class: 'btn ghost', type: 'button' }, ['إلغاء']);
@@ -107,7 +84,14 @@
         navigator.geolocation.getCurrentPosition(function (p) { gps.disabled = false; map.setView([p.coords.latitude, p.coords.longitude], 18); st.textContent = 'ده موقعك التقريبي — عدّل العلامة لو محتاج، وبعدين دوس «تأكيد الموقع».'; },
           function () { gps.disabled = false; st.textContent = 'مقدرناش نحدد موقعك تلقائياً — حرّك الخريطة وقرّب على بيتك بإيدك.'; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
       }
-      gps.addEventListener('click', locate); if (!m0) locate();
+      gps.addEventListener('click', locate);
+      if (!m0 && parts && (parts.address || parts.area)) {
+        st.textContent = 'بندوّر على العنوان اللي كتبته على الخريطة…';
+        geocode(parts).then(function (g) {
+          if (g) { map.setView([g.lat, g.lon], g.lvl === 0 ? 17 : g.lvl === 1 ? 15 : 12); st.textContent = g.lvl === 0 ? 'ده مكان العنوان اللي كتبته — حرّك الخريطة لحد ما العلامة تبقى على باب البيت بالظبط، وبعدين أكّد.' : 'لقينا المنطقة بس مش الشارع بالظبط — قرّب وحرّك الخريطة لحد ما العلامة تبقى على البيت.'; }
+          else { st.textContent = 'مالقيناش العنوان على الخريطة — حرّك الخريطة لمكان التسليم بإيدك، أو استخدم «موقعي الحالي» لو إنت في مكان التسليم.'; }
+        });
+      } else if (!m0) locate();
       ok.addEventListener('click', function () { if (map.getZoom() < 15) { st.textContent = 'قرّب على الخريطة أكتر عشان الموقع يبقى دقيق، وبعدين أكّد.'; return; } var c = map.getCenter(); done(c.lat.toFixed(6), c.lng.toFixed(6)); close(); });
     }).catch(function () { st.textContent = 'الخريطة مش راضية تفتح — اتأكد من النت وجرّب تاني، أو الصق لينك اللوكيشن بإيدك.'; });
   }
@@ -266,12 +250,29 @@
       var msg = h('small', { class: 'locmsg', role: 'status' }), view = h('a', { class: 'locview', target: '_blank', rel: 'noopener', hidden: true }, ['عرض موقعي على خرائط جوجل']);
       function showView() { var v = el.value.trim(); view.hidden = !/^https?:\/\//.test(v); if (!view.hidden) view.href = v; }
       el.addEventListener('input', showView); showView();
-      var pick = h('button', { class: 'btn red locbtn', type: 'button', on: { click: function () { mapPicker(el.value, function (la, lo) {
-        el.value = 'https://maps.google.com/?q=' + la + ',' + lo; showView(); msg.textContent = 'تم تسجيل موقعك على الخريطة ✓';
-      }); } } }, ['📍 حدد موقعي على الخريطة']);
-      return h('div', { class: 'f full' }, [h('label', { for: 'f_loc' }, ['لينك اللوكيشن (اختياري)']), h('small', null, ['حط العلامة على بيتك، واللينك هيتكتب لوحده ويوصل للمندوب']),
+      var auto = false;
+      function parts() { var g = function (n) { var e = document.getElementById('f_' + n); return e ? e.value.trim() : ''; }; return { city: g('city'), area: g('area'), address: g('address') }; }
+      var pick = h('button', { class: 'btn red locbtn', type: 'button', on: { click: function () { mapPicker(auto ? '' : el.value, function (la, lo) {
+        el.value = 'https://maps.google.com/?q=' + la + ',' + lo; auto = false; showView(); msg.textContent = 'تم تسجيل مكان التسليم على الخريطة ✓';
+      }, parts()); } } }, ['📍 حدد مكان التسليم على الخريطة']);
+      el.addEventListener('input', function () { auto = false; });
+      var tmr = 0;
+      function canSet(p) { var v = el.value.trim(); if (!v || auto) return true; return v === (saved.loc || '') && (p.address !== (saved.address || '') || p.area !== (saved.area || '') || p.city !== (saved.city || '')); }
+      LOCAUTO = function () { clearTimeout(tmr); tmr = setTimeout(function () {
+        var p = parts(); if (!p.city || p.area.length < 2 || p.address.length < 5) return;
+        if (!canSet(p)) return;
+        msg.textContent = 'بندوّر على العنوان على الخريطة…';
+        geocode(p).then(function (g) {
+          if (!canSet(p)) return;
+          if (g && g.lvl <= 1) { el.value = 'https://maps.google.com/?q=' + g.lat.toFixed(6) + ',' + g.lon.toFixed(6); auto = true; showView();
+            msg.textContent = g.lvl === 0 ? 'اتكتب اللينك من العنوان تلقائياً — دوس «حدد مكان التسليم على الخريطة» واتأكد إن العلامة على البيت.' : 'اتحدد مكان المنطقة بس من العنوان — دوس «حدد مكان التسليم على الخريطة» وظبّط العلامة على البيت.'; }
+          else { if (auto) { el.value = ''; auto = false; showView(); } msg.textContent = 'مالقيناش العنوان على الخريطة تلقائياً — دوس «حدد مكان التسليم على الخريطة» وحدده بإيدك.'; }
+        });
+      }, 900); };
+      return h('div', { class: 'f full' }, [h('label', { for: 'f_loc' }, ['لينك اللوكيشن (اختياري)']), h('small', null, ['بيتكتب لوحده من العنوان، وتقدر تظبطه على الخريطة — مش لازم تكون في مكان التسليم']),
         h('div', { class: 'locrow' }, [pick]), el, msg, view]);
     }
+    var LOCAUTO = function () {};
     var gov = h('select', { class: 'in', name: 'city', id: 'f_city', required: true }, [h('option', { value: '' }, ['اختار المحافظة'])].concat(GOV.map(function (g) { return h('option', { value: g, selected: saved.city === g ? true : null }, [g]); })));
     var pays = h('div', { class: 'pays', role: 'radiogroup', 'aria-label': 'طريقة الدفع' });
     function pay(v, t, d, chk) { pays.appendChild(h('label', { class: 'pay' }, [h('input', { type: 'radio', name: 'pay', value: v, checked: chk || null }), h('span', null, [h('b', null, [t]), h('small', null, [d])])])); }
@@ -289,6 +290,7 @@
         locField(),
         inp('notes', 'ملاحظات (اختياري)', { tag: 'textarea', full: true, maxlength: 500 })]),
       h('h2', { style: 'margin:20px 0 10px;color:var(--navy)' }, ['طريقة الدفع']), pays, err, h('div', { style: 'margin-top:14px' }, [btn])]);
+    ['f_city', 'f_area', 'f_address'].forEach(function (id) { var e = form.querySelector('#' + id); if (e) { e.addEventListener('change', function () { LOCAUTO(); }); e.addEventListener('blur', function () { LOCAUTO(); }); } });
     var sub = cartSub(), ship = sub >= Number(s.freeOver || 1e12) ? 0 : Number(s.shipping || 0);
     var sum = h('aside', { class: 'sum' }, [h('h2', null, ['ملخص الطلب'])].concat(L.map(function (x) { return h('div', { class: 'li' }, [h('span', null, [x.p.name + (x.it.size ? ' — ' + x.it.size : '') + (x.it.color ? ' — ' + x.it.color : '') + ' × ' + x.it.qty]), h('span', null, [money(x.p.price * x.it.qty)])]); }))
       .concat([h('div', { class: 'row', style: 'margin-top:10px' }, [h('span', null, ['الشحن']), h('span', null, [ship ? money(ship) : 'مجاني'])]), h('div', { class: 'row tot' }, [h('span', null, ['الإجمالي']), h('span', null, [money(sub + ship)])]), h('p', { class: 'note' }, ['الإجمالي النهائي بيتأكد عند تسجيل الطلب.'])]));
