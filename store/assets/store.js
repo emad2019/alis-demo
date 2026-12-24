@@ -44,6 +44,9 @@
   var MEM = (function () { try { var c = JSON.parse(localStorage.getItem(CK) || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; } })();
   function cart() { return MEM.map(function (i) { return Object.assign({}, i); }); }
   function saveCart(c) { MEM = (c || []).map(function (i) { return Object.assign({}, i); }); try { localStorage.setItem(CK, JSON.stringify(MEM)); } catch (e) {} updBadge(); }
+  var SS = {};
+  function ssGet(k) { try { var v = sessionStorage.getItem(k); if (v != null) return v; } catch (e) {} return SS[k] == null ? null : SS[k]; }
+  function ssSet(k, v) { SS[k] = v; try { sessionStorage.setItem(k, v); } catch (e) {} }
   window.addEventListener('storage', function (e) { if (e.key === CK) { try { var c = JSON.parse(e.newValue || '[]'); if (Array.isArray(c)) { MEM = c; updBadge(); } } catch (x) {} } });
   function cartCount() { return cart().reduce(function (a, i) { return a + i.qty; }, 0); }
   function cartLines() { return cart().map(function (i) { return { it: i, p: prod(i.id) }; }).filter(function (x) { return x.p; }); }
@@ -231,22 +234,24 @@
       if (bad) { err.textContent = bad; return; }
       var payV = (form.querySelector('input[name=pay]:checked') || {}).value || 'cod';
       try { localStorage.setItem('alis-web-cust', JSON.stringify({ name: v('name'), phone: phone, city: v('city'), area: v('area'), address: v('address'), loc: v('loc') })); } catch (x) {}
+      var placed = false;
       btn.disabled = true; btn.textContent = 'جاري تسجيل الطلب…';
       sb.rpc('place_order', { p_customer: { name: v('name'), phone: phone, city: v('city'), address: v('area') + ' — ' + v('address'), loc: v('loc') }, p_items: cart().map(function (i) { return { id: i.id, qty: i.qty, size: i.size, color: i.color }; }), p_payment: payV, p_notes: v('notes') })
         .then(function (r) {
           if (r.error) throw r.error;
-          var d = r.data; saveCart([]); sessionStorage.setItem('alis-last-order', JSON.stringify({ code: d.code, total: d.total, pay: payV, phone: phone }));
+          var d = r.data; placed = true; saveCart([]); ssSet('alis-last-order', JSON.stringify({ code: d.code, total: d.total, pay: payV, phone: phone }));
           location.hash = '#/done/' + encodeURIComponent(d.code); load(true);
         }).catch(function (e2) {
+          if (placed) { console.error(e2); return; }
           var m = String(e2 && e2.message || ''); btn.disabled = false; btn.textContent = 'تأكيد الطلب';
-          err.textContent = /OUT_OF_STOCK:(.+)/.test(m) ? 'الكمية المطلوبة من «' + m.split(':')[1] + '» مش متاحة — قلّل الكمية من السلة.' : /NOT_FOUND/.test(m) ? 'منتج في السلة مبقاش متاح — شيله من السلة وكمّل.' : /BAD_PHONE/.test(m) ? 'رقم الموبايل غير صحيح.' : /TOO_MANY/.test(m) ? 'اتعمل طلبات كتير من الرقم ده في آخر ساعة — كلّمنا على واتساب.' : /STORE_CLOSED/.test(m) ? 'استقبال الطلبات متوقف مؤقتاً.' : /BAD_SIZE|BAD_COLOR/.test(m) ? 'المقاس أو اللون اللي اخترته مبقاش متاح.' : 'الطلب ما اتسجلش بسبب مشكلة في الاتصال — جرّب تاني.';
+          err.textContent = /OUT_OF_STOCK:(.+)/.test(m) ? 'الكمية المطلوبة من «' + m.split(':')[1] + '» مش متاحة — قلّل الكمية من السلة.' : /NOT_FOUND/.test(m) ? 'منتج في السلة مبقاش متاح — شيله من السلة وكمّل.' : /BAD_PHONE/.test(m) ? 'رقم الموبايل غير صحيح.' : /TOO_MANY/.test(m) ? 'اتعمل طلبات كتير من الرقم ده في آخر ساعة — كلّمنا على واتساب.' : /STORE_CLOSED/.test(m) ? 'استقبال الطلبات متوقف مؤقتاً.' : /BAD_SIZE|BAD_COLOR/.test(m) ? 'المقاس أو اللون اللي اخترته مبقاش متاح.' : /BAD_NAME/.test(m) ? 'اكتب اسمك بالكامل.' : /BAD_CITY/.test(m) ? 'اختار المحافظة.' : /BAD_ADDRESS/.test(m) ? 'اكتب العنوان بالتفصيل (من 5 لـ 300 حرف).' : /TOO_LONG/.test(m) ? 'لينك اللوكيشن أو الملاحظات طويلة — اختصرها.' : /BAD_QTY|BAD_ITEMS/.test(m) ? 'راجع الكميات في السلة (من 1 لـ 10 لكل صنف).' : /fetch|network|Load failed/i.test(m) ? 'الطلب ما اتسجلش بسبب مشكلة في الاتصال بالإنترنت — جرّب تاني.' : 'الطلب ما اتسجلش — جرّب تاني، ولو المشكلة فضلت كلّمنا على واتساب. (' + m.slice(0, 60) + ')';
         });
     });
     main.appendChild(h('div', { class: 'co' }, [form, sum])); return main;
   }
   function done(code) {
     navDraw(null);
-    var o = {}; try { o = JSON.parse(sessionStorage.getItem('alis-last-order') || '{}'); } catch (e) {}
+    var o = {}; try { o = JSON.parse(ssGet('alis-last-order') || '{}'); } catch (e) {}
     var main = h('main', { id: 'main', class: 'wrap' }), box = h('div', { class: 'ok-box' });
     box.appendChild(h('h1', null, ['تم تسجيل طلبك']));
     box.appendChild(h('p', null, ['رقم الطلب:']));
@@ -282,7 +287,7 @@
   var STATUS = [['new', 'استلمنا الطلب'], ['confirmed', 'تم التأكيد'], ['preparing', 'جاري التجهيز'], ['shipped', 'مع المندوب'], ['delivered', 'تم التسليم']];
   function track(pre) {
     navDraw(null);
-    var main = h('main', { id: 'main', class: 'wrap' }), o = {}; try { o = JSON.parse(sessionStorage.getItem('alis-last-order') || '{}'); } catch (e) {}
+    var main = h('main', { id: 'main', class: 'wrap' }), o = {}; try { o = JSON.parse(ssGet('alis-last-order') || '{}'); } catch (e) {}
     var code = h('input', { class: 'in', id: 't_code', dir: 'ltr', placeholder: 'WEB-XXXXXX-XXXXX', value: pre || o.code || '', required: true, autocomplete: 'off' });
     var phone = h('input', { class: 'in', id: 't_phone', dir: 'ltr', type: 'tel', inputmode: 'tel', placeholder: '01xxxxxxxxx', value: o.phone || '', required: true });
     var out = h('div', { 'aria-live': 'polite' }), btn = h('button', { class: 'btn navy block', type: 'submit' }, ['اعرض حالة الطلب']);
