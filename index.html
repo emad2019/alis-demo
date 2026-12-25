@@ -247,7 +247,8 @@ input:disabled,select:disabled,textarea:disabled{color:#4a5468!important;-webkit
 .lampbtn{display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:transparent;cursor:pointer;border-radius:50%;padding:0;vertical-align:middle}
 .lampbtn:hover{background:rgba(19,41,79,.08)}
 .lamp{width:16px;height:16px;border-radius:50%;background:#d93636;box-shadow:0 0 0 3px rgba(217,54,54,.22),0 0 10px rgba(217,54,54,.8);animation:lampPulse 1.6s ease-in-out infinite}
-.lampbtn.on .lamp{background:#1fb35a;box-shadow:0 0 0 3px rgba(31,179,90,.22),0 0 10px rgba(31,179,90,.8);animation:none}
+.wlamp{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}.wlamp:hover{border-color:var(--navy)}.wlamp .lamp{width:12px;height:12px}
+.wlamp.on .lamp,.lampbtn.on .lamp{background:#1fb35a;box-shadow:0 0 0 3px rgba(31,179,90,.22),0 0 10px rgba(31,179,90,.8);animation:none}
 @keyframes lampPulse{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.lamp{animation:none}}
 #demoHint{position:relative;padding-inline-end:52px!important}
@@ -10260,12 +10261,26 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       toast2("تم حفظ العرض");
     };
   }, vOrders2 = function() {
+    if (!webC && !webBusy) {
+      let has = false;
+      try {
+        has = !!localStorage.getItem("alis-web-link");
+      } catch (e) {
+      }
+      if (has) webClient().then(() => {
+        updWebLamp2();
+        if (webUser && !webLastTs) webPull(true);
+      }).catch(() => {
+        webErr = true;
+        updWebLamp2();
+      });
+    }
     const l = S.orders.filter((o) => {
       var _a, _b;
       return (!oF || o.status === oF) && (!oQ || [o.no, o.ext, (_a = o.cust) == null ? void 0 : _a.name, (_b = o.cust) == null ? void 0 : _b.phone].join(" ").includes(oQ));
     }).sort((a, b) => b.ts - a.ts);
     const cnt = (k) => S.orders.filter((o) => o.status === k).length;
-    $("#main").innerHTML = `<div class="card"><div class="row"><input class="in" id="oq" placeholder="بحث برقم الطلب أو اسم العميل أو الموبايل" value="${esc(oQ)}" style="flex:1"><button class="btn pri" data-a="webpull">سحب طلبات الموقع</button><button class="btn" data-a="oimp">استيراد ملف طلبات</button><button class="btn pri" data-a="onew">+ طلب يدوي</button></div>
+    $("#main").innerHTML = `<div class="card"><div class="row"><input class="in" id="oq" placeholder="بحث برقم الطلب أو اسم العميل أو الموبايل" value="${esc(oQ)}" style="flex:1">${webLampBtn2()}<button class="btn pri" data-a="onew" title="طلب من منصة أخرى" aria-label="طلب من منصة أخرى">${ICIG}<span>منصة أخرى</span></button></div>
  <div class="chips" style="margin-top:10px"><button class="chip" aria-pressed="${!oF}" data-of="">الكل (${S.orders.length})</button>${Object.keys(OST).map((k) => `<button class="chip" aria-pressed="${oF === k}" data-of="${k}">${esc(OST[k].split(" — ")[0])} (${cnt(k)})</button>`).join("")}</div>
  <div class="adm" style="margin-top:10px"><b>للإدارة — ربط الموقع الإلكتروني:</b> النظام جاهز لاستقبال طلبات WooCommerce وShopify بنفس صيغة بياناتها (Webhook: order.created / orders/create). المرحلة الحالية: استيراد ملف أو نص JSON للطلبات من لوحة الموقع، أو إدخال الطلب يدوياً. المرحلة التالية: خدمة ربط صغيرة تستقبل إشعارات الموقع وتكتبها مباشرة في قاعدة بيانات النظام، ويُرسل النظام أرصدة المقاسات للموقع لمنع بيع قطعة غير متوفرة. المخزون يُحجز عند «تأكيد» الطلب ويعود عند الإلغاء أو الإرجاع.</div>
  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>الطلب</th><th>رقم الموقع</th><th>التاريخ</th><th>العميل</th><th>المدينة</th><th>الدفع</th><th class="n">الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>
@@ -10353,7 +10368,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       $("#ofl").innerHTML = o.lines.map((l, i) => `<div class="br"><span>${esc(l.name)} ${esc(l.size)}/${esc(l.color)}</span><span><input class="in" type="number" min="1" value="${l.qty}" data-oq="${i}" style="width:70px"> × ${esc(num(l.price))}</span><button class="btn sm dng" data-ol="${i}">✕</button></div>`).join("") || '<p class="mut">امسح أو اكتب باركود الأصناف</p>';
       $("#oft").textContent = "الإجمالي: " + money(o.lines.reduce((a, l) => a + l.qty * l.price, 0) + (+$("#osh").value || 0));
     };
-    open2(`<h3>طلب أونلاين يدوي</h3><div class="fg"><label class="f">اسم العميل *<input id="on" autofocus></label><label class="f">الموبايل *<input id="op" inputmode="tel"></label><label class="f">المدينة / المحافظة<input id="oc"></label><label class="f">العنوان<input id="oa"></label><label class="f">رابط اللوكيشن (اختياري)<input id="oloc" placeholder="https://maps.app.goo.gl/..." style="direction:ltr"></label>
+    open2(`<h3>طلب من منصة أخرى</h3><div class="fg"><label class="f">اسم العميل *<input id="on" autofocus></label><label class="f">الموبايل *<input id="op" inputmode="tel"></label><label class="f">المدينة / المحافظة<input id="oc"></label><label class="f">العنوان<input id="oa"></label><label class="f">رابط اللوكيشن (اختياري)<input id="oloc" placeholder="https://maps.app.goo.gl/..." style="direction:ltr"></label>
  <label class="f">المصدر<select id="osr"><option>يدوي</option><option>إنستجرام</option><option>فيسبوك</option><option>واتساب</option><option>الموقع</option><option>تيك توك</option></select></label><label class="f">رقم الطلب في المصدر<input id="oe"></label>
  <label class="f">الدفع<select id="opy"><option value="cod">تحصيل عند الاستلام</option><option value="online">مدفوع إلكترونياً</option><option value="insta">إنستاباي</option><option value="wallet">محفظة إلكترونية</option></select></label><label class="f">مصاريف الشحن<input id="osh" type="number" value="0"></label></div>
  <input class="in" id="oscan" placeholder="امسح الباركود ثم Enter" style="width:100%;margin-top:10px"><div id="ofl" style="margin-top:8px"></div><b id="oft"></b>
@@ -11259,6 +11274,24 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       render2();
       toast2("تم حفظ القيد");
     };
+  }, webAgo2 = function() {
+    if (!webLastTs) return "لسه ماتحدّثش";
+    const m = Math.floor((Date.now() - webLastTs) / 6e4);
+    return m < 1 ? "الآن" : m === 1 ? "من دقيقة" : m === 2 ? "من دقيقتين" : m <= 10 ? `من ${m} دقايق` : `من ${m} دقيقة`;
+  }, webLampState2 = function() {
+    const on = !!webUser && !webErr;
+    const t = webBusy ? "جاري التحديث من الموقع…" : !webUser ? "المتجر غير مربوط" : webErr ? "تعذّر الاتصال بالموقع" : "آخر تحديث من الموقع: " + webAgo2();
+    return { on, t };
+  }, webLampBtn2 = function() {
+    const { on, t } = webLampState2();
+    return `<button type="button" class="wlamp${on ? " on" : ""}" id="wlamp" data-a="webpull" title="تحديث طلبات الموقع الآن" aria-label="${esc(t)} — تحديث الآن"><span class="lamp" aria-hidden="true"></span><span class="wl-t">${esc(t)}</span></button>`;
+  }, updWebLamp2 = function() {
+    const b = document.getElementById("wlamp");
+    if (!b) return;
+    const { on, t } = webLampState2();
+    b.classList.toggle("on", on);
+    b.querySelector(".wl-t").textContent = t;
+    b.setAttribute("aria-label", t + " — تحديث الآن");
   }, webSettings2 = function() {
     return `<div id="webBox" class="card"><p class="mut">جاري التحقق من الربط…</p></div>
  <p class="adm">للإدارة: الربط بيخلي طلبات الموقع تنزل في «طلبات المتجر الإلكتروني»، والأسعار والمخزون يتنشروا على الموقع. الدخول هنا بحساب موظف من لوحة المتجر (Supabase). السيستم بيسحب الطلبات كل دقيقتين وبينشر المخزون والأسعار لوحده طول ما هو متصل بالنت. الصور والوصف وإظهار المنتج بيتعملوا من لوحة المتجر ${WEB.site}/admin</p>`;
@@ -11394,7 +11427,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       showRec2(u, code);
     };
   };
-  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
+  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webAgo = webAgo2, webLampState = webLampState2, webLampBtn = webLampBtn2, updWebLamp = updWebLamp2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const EN_DICT = (
     /*DICT*/
@@ -12588,7 +12621,9 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   let jCache = null, jKey = "", jPlug = 0;
   let ac = { tab: "fin", acc: "1101", from: "", to: "" };
   const WEB = { url: "https://ayragopspprkcyiwhgbz.supabase.co", key: "sb_publishable_erpP3xwW9-HmlzVsTnafhg_bD_v8_q3", site: "https://alisstore.pages.dev" };
-  let webC = null, webUser = null, webBusy = false, webLast = "";
+  let webC = null, webUser = null, webBusy = false, webLast = "", webLastTs = 0, webErr = false;
+  const ICIG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
+  setInterval(updWebLamp2, 3e4);
   async function webClient() {
     if (webC) return webC;
     if (!window.supabase) await loadJs("lib/supabase.js");
@@ -12601,6 +12636,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   async function webPull(quiet) {
     if (webBusy) return;
     webBusy = true;
+    updWebLamp2();
     try {
       const c = await webClient();
       if (!webUser) {
@@ -12631,15 +12667,19 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         await c.from("store_orders").update({ imported: true }).eq("id", w.id);
       }
       webLast = today() + " " + nowT();
+      webLastTs = Date.now();
+      webErr = false;
       if (n) {
         render2();
         toast2(`تم سحب ${n} طلب جديد من الموقع`, 4e3);
       } else if (!quiet) toast2("مفيش طلبات جديدة على الموقع");
     } catch (e) {
       console.error(e);
+      webErr = true;
       if (!quiet) toast2("تعذّر الاتصال بالمتجر الإلكتروني — راجع النت");
     } finally {
       webBusy = false;
+      updWebLamp2();
     }
   }
   async function webPush(quiet) {
