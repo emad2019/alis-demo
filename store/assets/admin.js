@@ -176,7 +176,7 @@
       og = h('select', { class: 'in' }, [['محلي', 'لوكال براند'], ['مستورد', 'مستورد']].map(function (o) { return h('option', { value: o[0], selected: p.origin === o[0] ? true : null }, [o[1]]); })),
       pr = inp('السعر (ج.م)', { type: 'number', min: '0', step: '0.01', value: p.price, inputmode: 'decimal' }), op = inp('السعر قبل الخصم (اختياري)', { type: 'number', min: '0', step: '0.01', value: p.old_price == null ? '' : p.old_price, inputmode: 'decimal' }),
       sk = inp('الكمية المتاحة للموقع', { type: 'number', min: '0', step: '1', value: p.stock, inputmode: 'numeric' }),
-      sz = inp('المقاسات (افصل بينها بفاصلة)', { value: (p.sizes || []).join('، '), placeholder: 'S، M، L، XL' }, true), cl = inp('الألوان (افصل بينها بفاصلة)', { value: (p.colors || []).join('، '), placeholder: 'أسود، كحلي' }, true),
+      sz = inp('المقاسات', { value: (p.sizes || []).join('، '), placeholder: 'S-M-L أو S/M/L' }, true), cl = inp('الألوان', { value: (p.colors || []).join('، '), placeholder: 'أحمر-أخضر أو أحمر/أخضر' }, true),
       ds = h('textarea', { class: 'in', maxlength: 2000 }, [p.description || '']),
       ft = h('input', { type: 'checkbox', checked: p.featured ? true : null }), ac = h('input', { type: 'checkbox', checked: p.active ? true : null });
     var gal = h('div', { class: 'gall' }), fileIn = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, hidden: true }), upSt = h('span', { class: 'note' });
@@ -194,7 +194,7 @@
       h('label', { class: 'f', style: 'flex-direction:row;align-items:center;gap:8px' }, [ac, 'ظاهر على الموقع']), h('label', { class: 'f', style: 'flex-direction:row;align-items:center;gap:8px' }, [ft, 'منتج مميز (يظهر الأول)'])]),
       h('h3', { style: 'margin:16px 0 8px;color:var(--navy)' }, ['الصور']), gal, upSt, err, h('div', { style: 'display:flex;gap:8px;justify-content:space-between;margin-top:14px;flex-wrap:wrap' }, [del, save])]);
     var close = modal(isNew ? 'منتج جديد' : 'تعديل: ' + p.name, body);
-    function arr(s) { return s.split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 30); }
+    function arr(s) { return s.split(/[,،\-\/|;؛\n]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 30); }
     save.addEventListener('click', function () {
       var row = { id: p.id, name: nm[1].value.trim(), category: ct[1].value.trim(), origin: og.value, price: Number(pr[1].value), old_price: op[1].value === '' ? null : Number(op[1].value), stock: Math.max(0, parseInt(sk[1].value || '0', 10)), sizes: arr(sz[1].value), colors: arr(cl[1].value), description: ds.value.trim(), images: imgs, active: ac.checked, featured: ft.checked, updated_at: new Date().toISOString() };
       if (!row.name) { err.textContent = 'اكتب اسم المنتج'; return; } if (!(row.price >= 0)) { err.textContent = 'السعر غير صحيح'; return; }

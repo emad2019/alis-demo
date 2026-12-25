@@ -247,6 +247,8 @@ input:disabled,select:disabled,textarea:disabled{color:#4a5468!important;-webkit
 .lampbtn{display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:transparent;cursor:pointer;border-radius:50%;padding:0;vertical-align:middle}
 .lampbtn:hover{background:rgba(19,41,79,.08)}
 .lamp{width:16px;height:16px;border-radius:50%;background:#d93636;box-shadow:0 0 0 3px rgba(217,54,54,.22),0 0 10px rgba(217,54,54,.8);animation:lampPulse 1.6s ease-in-out infinite}
+.lnk{border:0;background:none;padding:0;font:inherit;color:var(--navy);cursor:pointer;text-align:start}.lnk:hover{text-decoration:underline}
+.tgrp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px}.tgrp legend{padding:0 6px}.tchk{display:inline-flex;align-items:center;gap:6px;margin:6px 14px 6px 0;min-height:32px}
 .wlamp{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}.wlamp:hover{border-color:var(--navy)}.wlamp .lamp{width:12px;height:12px}
 .wlamp.on .lamp,.lampbtn.on .lamp{background:#1fb35a;box-shadow:0 0 0 3px rgba(31,179,90,.22),0 0 10px rgba(31,179,90,.8);animation:none}
 @keyframes lampPulse{50%{opacity:.45}}
@@ -9177,7 +9179,7 @@ ${m2}`;
     crumbLast = h;
     el.innerHTML = `<nav class="crumbs" aria-label="المسار">${h}</nav>`;
   }, nav2 = function() {
-    const newO = S.orders.filter((o) => o.status === "new").length, ok = (t) => allowed(t) && !((TABS.find((x) => x[0] === t) || [])[3] && !isAdm());
+    const newO = S.orders.filter((o) => o.status === "new").length, ok = (t) => allowed(t) && !((TABS.find((x) => x[0] === t) || [])[3] && !isAdm() && !Array.isArray(me.tabs));
     const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || ICN[k] || ""}</svg>`;
     const link = (t, cls = "") => {
       const r = TABS.find((x) => x[0] === t);
@@ -9197,7 +9199,7 @@ ${m2}`;
       });
       if (!items.length) return "";
       if (items.length === 1 && g[3].filter(ok).length === 1 && g[3][0] !== "acct" && g[3][0] !== "reports") return link(g[3].find(ok));
-      const on = g[3].includes(tab), bd = g[3].includes("orders") && newO ? `<span class="bd">${newO}</span>` : "";
+      const on = g[3].includes(tab), bd = g[3].includes("orders") && ok("orders") && newO ? `<span class="bd">${newO}</span>` : "";
       return `<div class="ng"><button type="button" class="ngb${on ? " on" : ""}" aria-haspopup="true" aria-expanded="false" data-ng="${g[0]}">${ico(g[2])}${g[1]}${bd}<span class="car" aria-hidden="true">▾</span></button><div class="ngm" role="menu" hidden>${items.join("")}</div></div>`;
     }).join("");
     $("#nav").querySelectorAll(".ngb").forEach((b) => b.onclick = (e) => {
@@ -9306,6 +9308,17 @@ ${m2}`;
     $("#pin").type = "password";
     $("#lockMsg").textContent = "";
     setTimeout(() => $("#pin").focus(), 50);
+  }, devId2 = function() {
+    try {
+      let d = localStorage.getItem("alis-dev");
+      if (!d) {
+        d = "D" + uid() + uid();
+        localStorage.setItem("alis-dev", d);
+      }
+      return d;
+    } catch (e) {
+      return "";
+    }
   }, salesIn2 = function(from, to, b) {
     return S.sales.filter((s) => s.date >= from && s.date <= to && (!b || s.branch === b));
   }, bkWarn2 = function() {
@@ -9662,7 +9675,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
  <div class="rtot"><span>${ret ? "المبلغ المرتد" : "الإجمالي"}</span><span>${esc(num(s.total))} ج.م</span></div>
  ${C().vatOn ? `<div class="rs"><span>الإجمالي قبل الضريبة</span><span>${esc(num(s.total - s.vat))}</span></div><div class="rs"><span>ضريبة القيمة المضافة ${C().vat}% (شاملة)</span><span>${esc(num(s.vat))}</span></div>` : ""}
  ${pays ? `<div class="rh">${ret ? "طريقة الرد" : "طرق الدفع"}</div>${pays}` : ""}
- ${s.earned || s.usedPts ? `<div class="rs" style="margin-top:4px"><span>نقاط مكتسبة / مستخدمة</span><span>${s.earned || 0} / ${s.usedPts || 0}</span></div>` : ""}
+ ${s.earned || s.usedPts ? `<div class="rs" style="margin-top:4px"><span>نقاط مكتسبة / مستخدمة</span><span>${s.earned || 0} / ${s.usedPts || 0}</span></div>` : ""}${s.ptsOff ? `<div class="rs" style="margin-top:4px"><span>نقاط مخصومة بسبب المرتجع</span><span>${s.ptsOff}</span></div>` : ""}
  ${ret ? "" : `<div class="rpol">${esc(C().policy)}</div>`}
  <div class="rcodes">${bcSvg2(invCode(s), { h: 44, w: 1.5, fs: 12 })}<div class="rqr">${qrSvg2(qr)}</div></div>
  <div class="rf"><b>${esc(C().footer)}</b>${st.web ? esc(st.web) : ""}${st.social ? "<span>" + esc(st.social) + "</span>" : ""}<span>${esc(st.name)}</span></div></div>`;
@@ -9693,7 +9706,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   }, vReturns2 = function() {
     const rec = S.sales.filter((s) => s.type === "ret").sort((a, b) => b.ts - a.ts).slice(0, 15);
     $("#main").innerHTML = `<div class="card"><h2>استرجاع أو استبدال من فاتورة</h2><div class="scan"><input id="rq" placeholder="امسح باركود الفاتورة أو اكتب رقمها أو رقم موبايل العميل" autofocus autocomplete="off"><button class="btn pri" data-a="rfind">بحث</button></div>
- <p class="mut">يحق للعميل الاستبدال أو الاسترجاع خلال ${C().retDays} يومًا (${C().defDays} يومًا للعيوب) وفق قانون حماية المستهلك.</p><div id="rbox"></div>
+ <p class="mut hint">يحق للعميل الاستبدال أو الاسترجاع خلال ${C().retDays} يومًا (${C().defDays} يومًا للعيوب) وفق قانون حماية المستهلك.</p><div id="rbox"></div>
  <p class="adm">للإدارة: كل مرتجع يُصدر «إشعار مرتجع» برقم مستقل مرتبط بالفاتورة الأصلية، ويعيد القطع السليمة للمخزون تلقائياً. القطع المعيبة تُسجل دون إعادتها للمخزون. الاستبدال = مرتجع يتحول لقسيمة تُستخدم فوراً في فاتورة جديدة.</p></div>
  <div class="card"><h2>آخر المرتجعات</h2><div class="scroll"><table class="stack"><thead><tr><th>رقم الإشعار</th><th>الفاتورة الأصلية</th><th>التاريخ</th><th>طريقة الرد</th><th class="n">المبلغ</th><th></th></tr></thead><tbody>${rec.map((s) => `<tr><td>${esc(invCode(s))}</td><td>${esc(s.ref)}</td><td>${esc(s.date)} ${esc(t12(s.time))}</td><td>${esc(s.refundLbl)}</td><td class="n">${esc(num(s.total))}</td><td><button class="btn sm" data-a="vs" data-id="${esc(s.id)}">عرض</button></td></tr>`).join("") || '<tr><td colspan="6" class="empty">لا توجد مرتجعات</td></tr>'}</tbody></table></div></div>`;
     $("#rq").onkeydown = (e) => {
@@ -9756,6 +9769,12 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       const l = s.lines[+inp.dataset.rq];
       return a + Math.min(+inp.value || 0, retQtyLeft2(s, l)) * l.net / l.qty;
     }, 0));
+  }, retPts2 = function(s, rid, total) {
+    const per = +C().loy.per || 10, E = s.earned != null ? +s.earned || 0 : s.cust ? Math.floor(s.total / per) : 0;
+    if (!E) return 0;
+    const prev = r2(S.sales.filter((x) => x.type === "ret" && x.refId === s.id && x.id !== rid).reduce((a, x) => a + x.total, 0));
+    const before = Math.min(E, Math.floor(Math.max(0, s.total - prev) / per)), after = Math.min(E, Math.floor(Math.max(0, s.total - prev - total) / per));
+    return Math.max(0, before - after);
   }, vProducts2 = function() {
     const list = S.products.filter((p) => (!prCat || p.cat === prCat) && (!prQ || [p.name, p.code, p.brand, ...p.vars.map((v) => v.bc)].join(" ").toLowerCase().includes(prQ.toLowerCase())));
     $("#main").innerHTML = `<div class="card"><div class="row"><input class="in" id="q" placeholder="بحث بالاسم أو الكود أو البراند أو الباركود" value="${esc(prQ)}" style="flex:1;min-width:220px">
@@ -9931,7 +9950,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   <div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn pri" data-a="xdo" ${ks.length ? "" : "disabled"}>تنفيذ التحويل</button></div>` : '<div class="empty">يوجد فرع واحد فقط — أضف فروعاً من الإعدادات لتفعيل التحويل</div>';
     } else {
       const mv = [...S.moves].sort((a, b) => b.ts - a.ts).slice(0, 100);
-      const TL = { adj: "تسوية", count: "جرد", xfer: "تحويل", po: "استلام مشتريات" };
+      const TL = { adj: "تسوية", count: "جرد", xfer: "تحويل", po: "استلام مشتريات", pret: "مرتجع مشتريات" };
       body = `<div class="scroll"><table class="stack"><thead><tr><th>التاريخ</th><th>النوع</th><th>الفرع</th><th>البيان</th><th>المستخدم</th></tr></thead><tbody>${mv.map((m) => `<tr><td>${esc(m.date)} ${esc(t12(m.time))}</td><td><span class="tag">${esc(TL[m.type] || m.type)}</span></td><td>${esc(brName(m.branch))}${m.to ? " ← " + esc(brName(m.to)) : ""}</td><td>${esc(m.note || "")}<br><small class="mut">${m.lines.map((l) => `${esc(l.name)}${l.size || l.color ? " " + esc([l.size, l.color].filter(Boolean).join("/")) : ""}: ${l.d > 0 ? "+" : ""}${l.d}`).join("، ")}</small></td><td>${esc(uName(m.user))}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">لا توجد حركات</td></tr>'}</tbody></table></div>`;
     }
     $("#main").innerHTML = `<div class="card"><div class="tabs">${t("bal", "الأرصدة")}${t("count", "الجرد")}${t("xfer", "التحويل بين الفروع")}${t("log", "سجل الحركة")}</div>${body}</div>`;
@@ -9997,7 +10016,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     };
   }, supBal2 = function(s) {
     const pos = S.purchases.filter((p) => p.sup === s.id);
-    return r2(pos.reduce((a, p) => a + p.total - (+p.paid || 0), 0) - (s.pays || []).reduce((a, x) => a + x.amt, 0));
+    return r2(pos.reduce((a, p) => a + p.total - (+p.paid || 0), 0) - (s.pays || []).reduce((a, x) => a + x.amt, 0) - (s.rets || []).reduce((a, x) => a + x.amt, 0));
   }, vPurchases2 = function() {
     const t = (k, l) => `<button class="${puTab === k ? "on" : ""}" data-pt="${k}">${l}</button>`;
     let body;
@@ -10008,7 +10027,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>الرقم</th><th>التاريخ</th><th>المورد</th><th>النوع</th><th class="n">القطع</th><th class="n">الإجمالي</th><th class="n">المدفوع</th><th class="n">المتبقي</th></tr></thead><tbody>
   ${l.map((p) => `<tr><td>PO-${esc(String(p.no).padStart(5, "0"))}</td><td>${esc(p.date)}</td><td>${esc((S.suppliers.find((s) => s.id === p.sup) || {}).name || "—")}</td><td><span class="tag ${p.kind === "مستورد" ? "imp" : "loc"}">${esc(p.via || p.kind)}</span></td><td class="n">${p.lines.reduce((a, x) => a + x.qty, 0)}</td><td class="n">${esc(num(p.total))}</td><td class="n">${esc(num(p.paid))}</td><td class="n ${p.total - p.paid > 0 ? "bad" : ""}">${esc(num(p.total - p.paid))}</td></tr>`).join("") || '<tr><td colspan="8" class="empty">لا توجد فواتير شراء</td></tr>'}</tbody></table></div>`;
     } else body = `<div class="row"><span class="sp"></span><button class="btn pri" data-a="newsup">+ مورد جديد</button></div><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>المورد</th><th>النوع</th><th>الهاتف</th><th>ملاحظات</th><th class="n">الرصيد المستحق</th><th></th></tr></thead><tbody>
-  ${S.suppliers.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td><span class="tag ${s.kind === "مستورد" ? "imp" : "loc"}">${esc(s.kind)}</span></td><td>${esc(s.phone)}</td><td>${esc(s.note)}</td><td class="n ${supBal2(s) > 0 ? "bad" : ""}">${esc(num(supBal2(s)))}</td><td style="white-space:nowrap"><button class="btn sm" data-a="supst" data-id="${esc(s.id)}">كشف حساب</button> <button class="btn sm" data-a="suppay" data-id="${esc(s.id)}">سداد</button> <button class="btn sm" data-a="editsup" data-id="${esc(s.id)}">تعديل</button></td></tr>`).join("") || '<tr><td colspan="6" class="empty">لا يوجد موردون</td></tr>'}</tbody></table></div>`;
+  ${S.suppliers.map((s) => `<tr><td><button type="button" class="lnk" data-a="editsup" data-id="${esc(s.id)}" title="تعديل بيانات المورد"><b>${esc(s.name)}</b></button></td><td><span class="tag ${s.kind === "مستورد" ? "imp" : "loc"}">${esc(s.kind)}</span></td><td>${esc(s.phone)}</td><td>${esc(s.note)}</td><td class="n ${supBal2(s) > 0 ? "bad" : ""}">${esc(num(supBal2(s)))}</td><td style="white-space:nowrap"><button class="btn sm" data-a="supst" data-id="${esc(s.id)}">كشف حساب</button> <button class="btn sm" data-a="suppay" data-id="${esc(s.id)}">سداد</button> <button class="btn sm" data-a="supret" data-id="${esc(s.id)}">مرتجع</button></td></tr>`).join("") || '<tr><td colspan="6" class="empty">لا يوجد موردون</td></tr>'}</tbody></table></div>`;
     $("#main").innerHTML = `<div class="card"><div class="tabs">${t("po", "فواتير الشراء")}${t("sup", "الموردون")}</div>${body}</div>`;
   }, supForm2 = function(src, cb) {
     const s = src ? { ...src } : { id: uid(), name: "", kind: "محلي", phone: "", note: "", pays: [] };
@@ -10033,6 +10052,52 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       close2();
       render2();
       toast2("تم تسجيل السداد");
+    };
+  }, supRet2 = function(id) {
+    const s = S.suppliers.find((x) => x.id === id);
+    if (!s) return;
+    const ps = [...new Set(S.purchases.filter((p) => p.sup === id).flatMap((p) => p.lines.map((l) => l.pid)))].map(prod).filter(Boolean);
+    if (!ps.length) return toast2("مفيش أصناف اتشرت من المورد ده");
+    open2(`<h3>مرتجع مشتريات — ${esc(s.name)}</h3><p>الرصيد المستحق للمورد: <b>${esc(money(supBal2(s)))}</b> — الفرع: ${esc(brName(branch))}</p>
+ <div class="scroll"><table><thead><tr><th>الصنف</th><th class="n">الرصيد</th><th class="n">التكلفة</th><th class="n">الكمية المرتجعة</th></tr></thead><tbody>
+ ${ps.map((p) => `<tr><td>${esc(p.name)}</td><td class="n">${pStock(p)}</td><td class="n">${esc(num(p.cost))}</td><td class="n"><input class="in" type="number" min="0" max="${Math.max(0, pStock(p))}" step="1" data-rq="${esc(p.id)}" value="0" style="width:90px"></td></tr>`).join("")}</tbody></table></div>
+ <div class="fg" style="margin-top:10px"><label class="f">سبب الإرجاع *<select id="srr"><option value="">اختار السبب</option>${PRET_R.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label><label class="f">ملاحظات<input id="srn" maxlength="200"></label></div>
+ <p>قيمة المرتجع: <b id="srv">${esc(money(0))}</b></p>
+ <div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn pri" id="srok">تسجيل المرتجع</button></div>`);
+    const lines = () => [...document.querySelectorAll("[data-rq]")].map((i) => ({ p: prod(i.dataset.rq), q: Math.floor(+i.value || 0) })).filter((x) => x.p && x.q > 0);
+    const val = () => r2(lines().reduce((a, x) => a + x.q * (+x.p.cost || 0), 0));
+    document.querySelectorAll("[data-rq]").forEach((i) => i.oninput = () => {
+      $("#srv").textContent = money(val());
+    });
+    $("#srok").onclick = async () => {
+      const L = lines();
+      if (!L.length) return toast2("اكتب الكمية المرتجعة");
+      const rs = $("#srr").value;
+      if (!rs) return toast2("اختار سبب الإرجاع");
+      const over = L.find((x) => x.q > pStock(x.p));
+      if (over) return toast2(`الكمية أكبر من رصيد ${over.p.name} (${pStock(over.p)})`);
+      const allR = S.suppliers.flatMap((x) => x.rets || []), r = {
+        id: uid(),
+        no: Math.max(0, ...allR.map((x) => +x.no || 0)) + 1,
+        date: today(),
+        ts: Date.now(),
+        branch,
+        user: me.id,
+        reason: rs,
+        note: $("#srn").value.trim(),
+        lines: L.map((x) => ({ pid: x.p.id, name: x.p.name, qty: x.q, cost: +x.p.cost || 0 })),
+        amt: val()
+      };
+      for (const x of L) {
+        addStockP2(x.p, branch, -x.q);
+        await put("products", x.p);
+      }
+      s.rets = [...s.rets || [], r];
+      await put("suppliers", s);
+      await logMove("pret", r.lines.map((l) => ({ pid: l.pid, name: l.name, size: "", color: "", d: -l.qty, cost: l.cost })), "مرتجع مشتريات " + pretNo(r) + " — " + rs);
+      close2();
+      render2();
+      toast2("تم تسجيل المرتجع " + pretNo(r) + " — " + money(r.amt));
     };
   }, poForm2 = function() {
     if (!S.suppliers.length) {
@@ -10063,7 +10128,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
  <label class="f">نوع البضاعة / طريقة التوريد<select id="pkd"><option value="loc">محلي</option><option value="whs" ${po.kind === "مستورد" ? "selected" : ""}>مستورد — تاجر جملة (شامل الجمارك)</option><option value="dir">مستورد — استيراد مباشر</option></select></label>
  <label class="f dimp">عملة الشراء<select id="pcu">${["EGP", "USD", "EUR", "TRY", "CNY", "AED", "SAR"].map((c) => `<option>${c}</option>`).join("")}</select></label><label class="f dimp">سعر الصرف إلى الجنيه<input id="prt" type="number" step="0.0001" value="1"></label>
  <label class="f">مصاريف الشحن (ج.م)<input id="psh" type="number" step="0.01" value="0"></label><label class="f dimp">الجمارك والتخليص (ج.م)<input id="pcs" type="number" step="0.01" value="0"></label><label class="f">مصاريف أخرى (ج.م)<input id="pot2" type="number" step="0.01" value="0"></label></div>
- <p class="mut" id="pnote"></p>
+ <p class="mut hint" id="pnote"></p>
  <div class="row" style="margin-top:10px"><input class="in" id="poscan" placeholder="امسح باركود الصنف أو اكتبه ثم Enter" style="flex:1"><select class="in" id="pop"><option value="">— أو اختر منتجاً —</option>${S.products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} ${esc(p.code || "")}</option>`).join("")}</select></div>
  <div class="scroll"><table style="margin-top:10px"><thead><tr><th>الصنف</th><th>الكود</th><th>الكمية</th><th id="puh">سعر الوحدة</th><th class="n">التكلفة الواصلة للقطعة</th><th></th></tr></thead><tbody id="pol"></tbody></table></div>
  <p id="pot"></p><div class="fg"><label class="f">المدفوع للمورد الآن (ج.م)<input id="ppd" type="number" step="0.01" value="0"></label></div>
@@ -10675,6 +10740,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       if (+p.paid > 0) ev.push({ d: p.date, ref, t: "دفعة مع الفاتورة", dr: +p.paid, cr: 0 });
     });
     (sp.pays || []).forEach((x, i) => ev.push({ d: x.date, ref: "SP-" + (i + 1), t: "سداد" + (x.note ? " — " + x.note : ""), dr: +x.amt, cr: 0 }));
+    (sp.rets || []).forEach((x) => ev.push({ d: x.date, ref: pretNo(x), t: "مرتجع مشتريات — " + x.reason, dr: +x.amt, cr: 0 }));
     ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
     let ob = 0;
     ev.filter((e) => e.d < F).forEach((e) => ob += e.cr - e.dr);
@@ -10828,12 +10894,18 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         [{ h: "رقم الفاتورة", f: "t", w: 12 }, { h: "التاريخ", f: "d", w: 11 }, { h: "المورد", f: "t", w: 20 }, { h: "طريقة التوريد", f: "t", w: 14 }, { h: "القطع", f: "n", w: 8, s: 1 }, { h: "الإجمالي", f: "m", w: 14, s: 1 }, { h: "المدفوع", f: "m", w: 13, s: 1 }, { h: "المتبقي", f: "m", w: 13, s: 1 }],
         ps.map((p) => ["PO-" + String(p.no).padStart(5, "0"), p.date, sn(p.sup), p.via || p.kind, p.lines.reduce((a, l) => a + l.qty, 0), p.total, +p.paid || 0, p.total - (+p.paid || 0)])
       ));
+      const prs = S.suppliers.flatMap((s) => (s.rets || []).map((r) => ({ ...r, sn: s.name }))).filter((r) => r.date >= F && r.date <= T2 && (!B || r.branch === B)).sort((a, b) => a.ts - b.ts);
+      if (prs.length) R.tables.push(T1(
+        "مرتجعات المشتريات في الفترة",
+        [{ h: "رقم المرتجع", f: "t", w: 12 }, { h: "التاريخ", f: "d", w: 11 }, { h: "المورد", f: "t", w: 20 }, { h: "السبب", f: "t", w: 22 }, { h: "القطع", f: "n", w: 8, s: 1 }, { h: "القيمة بالتكلفة", f: "m", w: 15, s: 1 }],
+        prs.map((r) => [pretNo(r), r.date, r.sn, r.reason + (r.note ? " — " + r.note : ""), r.lines.reduce((a, l) => a + l.qty, 0), r.amt])
+      ));
       R.tables.push(T1(
         "أرصدة الموردين (حتى اليوم)",
-        [{ h: "المورد", f: "t", w: 20 }, { h: "النوع", f: "t", w: 9 }, { h: "الهاتف", f: "t", w: 13 }, { h: "إجمالي المشتريات", f: "m", w: 15, s: 1 }, { h: "المسدد", f: "m", w: 14, s: 1 }, { h: "الرصيد المستحق", f: "m", w: 15, s: 1 }],
+        [{ h: "المورد", f: "t", w: 18 }, { h: "النوع", f: "t", w: 8 }, { h: "الهاتف", f: "t", w: 12 }, { h: "إجمالي المشتريات", f: "m", w: 14, s: 1 }, { h: "المرتجعات", f: "m", w: 13, s: 1 }, { h: "المسدد", f: "m", w: 13, s: 1 }, { h: "الرصيد المستحق", f: "m", w: 14, s: 1 }],
         S.suppliers.map((s) => {
-          const pp = S.purchases.filter((p) => p.sup === s.id), t = pp.reduce((a, p) => a + p.total, 0);
-          return [s.name, s.kind, s.phone || "", t, t - supBal2(s), supBal2(s)];
+          const pp = S.purchases.filter((p) => p.sup === s.id), t = pp.reduce((a, p) => a + p.total, 0), rt2 = r2((s.rets || []).reduce((a, x) => a + x.amt, 0));
+          return [s.name, s.kind, s.phone || "", t, rt2, r2(t - rt2 - supBal2(s)), supBal2(s)];
         })
       ));
     } else if (k === "shifts") {
@@ -10975,7 +11047,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       S.suppliers.length,
       (S.journals || []).length,
       S.products.length,
-      JSON.stringify(S.suppliers.map((s) => (s.pays || []).length)),
+      JSON.stringify(S.suppliers.map((s) => (s.pays || []).length + "/" + (s.rets || []).length)),
       JSON.stringify(S.customers.map((c) => (c.pays || []).length)),
       JSON.stringify(S.shifts.map((s) => (s.moves || []).length + s.status)),
       JSON.stringify((S.journals || []).map((j) => j.id)),
@@ -11032,6 +11104,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       if (+p.paid > 0) add(p.date, "سداد مورد", ref, `دفعة مقدمة — ${sn}`, [{ a: "2101", dr: +p.paid }, { a: "1101", cr: +p.paid }]);
     }
     for (const s of S.suppliers) (s.pays || []).forEach((x, i) => add(x.date, "سند صرف لمورد", "SP-" + (i + 1), `سداد للمورد ${s.name}`, [{ a: "2101", dr: x.amt }, { a: "1101", cr: x.amt }]));
+    for (const s of S.suppliers) (s.rets || []).forEach((x) => add(x.date, "مرتجع مشتريات", pretNo(x), `مرتجع للمورد ${s.name} — ${x.reason}`, [{ a: "2101", dr: x.amt }, { a: "1301", cr: x.amt }]));
     for (const c of S.customers) (c.pays || []).forEach((x, i) => add(x.date, "سند قبض من عميل", "CR-" + (i + 1), `تحصيل آجل — ${c.name}`, [{ a: PAYACC[x.m] || "1101", dr: x.amt }, { a: "1201", cr: x.amt }]));
     for (const sh of S.shifts) {
       const who = uName(sh.user);
@@ -11311,14 +11384,26 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" data-a="saveRules">حفظ</button></div>`;
     else if (seTab === "branches") b = `${c.branches.map((x, i) => `<div class="row" style="margin-bottom:8px"><input class="in" data-bn="${i}" value="${esc(x.name)}" style="flex:1"><span class="mut">${esc(x.id)}</span>${c.branches.length > 1 ? `<button class="btn sm dng" data-bd="${i}">حذف</button>` : ""}</div>`).join("")}
   <div class="row"><button class="btn" data-a="addBr">+ فرع جديد</button><span class="sp"></span><button class="btn pri" data-a="saveBr">حفظ</button></div>`;
-    else if (seTab === "users") b = `<p class="mut hint">الصلاحيات: <b>مدير النظام</b> كل الشاشات والتقارير والإعدادات. <b>كاشير</b> البيع والمرتجعات والعملاء والطلبات والوردية، وخصم يدوي محدود. <b>أمين مخزن</b> المنتجات والمخزون والمشتريات والطلبات.</p>
-  <div class="scroll"><table><thead><tr><th>الاسم</th><th>الصلاحية</th><th>كلمة المرور</th><th></th></tr></thead><tbody>${c.users.map((u, i) => `<tr><td><input class="in" data-un="${i}" value="${esc(u.name)}"></td><td><select class="in" data-ur="${i}">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${u.role === k ? "selected" : ""}>${l}</option>`).join("")}</select></td><td><span class="mut">••••••</span> <button class="btn sm" data-pw="${i}">تغيير كلمة المرور</button>${u.id === me.id && u.role === "admin" ? ` <button class="btn sm" data-rc="${i}">${u.rh ? "كود استرجاع جديد" : "إنشاء كود استرجاع"}</button>` : ""}${u.role === "admin" ? `<br><small class="${u.rh ? "ok" : "warn"}">${u.rh ? "كود الاسترجاع صادر " + esc(u.rd || "") : "لا يوجد كود استرجاع"}</small>` : ""}</td><td>${u.id !== me.id ? `<button class="btn sm dng" data-ud="${i}">حذف</button>` : '<span class="tag">أنت</span>'}</td></tr>`).join("")}</tbody></table></div>
-  <div class="row" style="margin-top:10px"><button class="btn" data-a="addU">+ مستخدم جديد</button><span class="sp"></span><button class="btn pri" data-a="saveU">حفظ الأسماء والصلاحيات</button></div><p class="adm">للإدارة: كلمات المرور تُحفظ مشفّرة ولا يمكن عرضها لأحد، ويمكنك تعيين كلمة مرور جديدة لأي مستخدم إذا نسيها. لتغيير كلمة مرورك يلزم إدخال كلمة المرور الحالية. عند تعيين كلمة مرور لأي مدير يصدر «كود استرجاع» يظهر مرة واحدة؛ احفظه بعيداً عن المحل لاستخدامه لو نُسيت كلمة المرور. إذا كانت كلمة مرورك ما زالت 1234 فغيّرها الآن.</p>`;
+    else if (seTab === "users") b = `<p class="mut hint">الصلاحيات: <b>مدير النظام</b> كل التابات والإعدادات وتوقيع الخصم. أي مستخدم تاني بيشوف التابات اللي بتعلّمها له من «التابات المسموحة» بس، والإعدادات للمدير وحده.</p>
+  <div class="scroll"><table><thead><tr><th>الاسم</th><th>الصلاحيات</th><th>كلمة المرور</th><th></th></tr></thead><tbody>${c.users.map((u, i) => `<tr><td><input class="in" data-un="${i}" value="${esc(u.name)}"></td><td><select class="in" data-ur="${i}" aria-label="نوع الحساب"><option value="admin" ${u.role === "admin" ? "selected" : ""}>مدير النظام</option><option value="${u.role === "admin" ? "cashier" : esc(u.role)}" ${u.role !== "admin" ? "selected" : ""}>مستخدم</option></select>${u.role !== "admin" ? ` <button class="btn sm" data-ut="${i}">التابات المسموحة (${userTabs(u).length})</button>` : ' <span class="mut">كل التابات</span>'}</td><td><span class="mut">••••••</span> <button class="btn sm" data-pw="${i}">تغيير كلمة المرور</button>${u.id === me.id && u.role === "admin" ? ` <button class="btn sm" data-rc="${i}">${u.rh ? "كود استرجاع جديد" : "إنشاء كود استرجاع"}</button>` : ""}${u.role === "admin" ? `<br><small class="${u.rh ? "ok" : "warn"}">${u.rh ? "كود الاسترجاع صادر " + esc(u.rd || "") : "لا يوجد كود استرجاع"}</small>` : ""}</td><td>${u.id !== me.id ? `<button class="btn sm dng" data-ud="${i}">حذف</button>` : '<span class="tag">أنت</span>'}</td></tr>`).join("")}</tbody></table></div>
+  <div class="row" style="margin-top:10px"><button class="btn" data-a="addU">+ مستخدم جديد</button><span class="sp"></span><button class="btn pri" data-a="saveU">حفظ الأسماء والصلاحيات</button></div>${DEMO ? "" : `<h3 style="margin-top:18px">أجهزة نقطة البيع المعتمدة</h3>
+  <p class="mut hint">المستخدمين (غير المدير) بيدخلوا من الأجهزة دي بس. المدير بيدخل من أي مكان، في المحل أو أونلاين. اعتمد كمبيوتر الكاشير وإنت داخل منه بالمدير.</p>
+  <label class="pill"><input type="checkbox" id="plk" ${C().posLock !== false ? "checked" : ""}> قصر دخول المستخدمين على الأجهزة المعتمدة</label>
+  <div class="scroll" style="margin-top:8px"><table><thead><tr><th>الجهاز</th><th>تاريخ الاعتماد</th><th></th></tr></thead><tbody>${(C().posDevs || []).map((d, i) => `<tr><td>${esc(d.name)}${d.id === devId2() ? ' <span class="tag">الجهاز ده</span>' : ""}</td><td>${esc(d.date)}</td><td><button class="btn sm dng" data-dd="${i}">إلغاء الاعتماد</button></td></tr>`).join("") || '<tr><td colspan="3" class="empty">مفيش أجهزة معتمدة — المستخدمين مش هيقدروا يدخلوا</td></tr>'}</tbody></table></div>
+  ${devOk() ? "" : `<div class="row" style="margin-top:8px"><input class="in" id="dvn" placeholder="اسم الجهاز، مثلاً: كاشير 1" maxlength="40" style="flex:1"><button class="btn pri" data-a="devok">اعتماد الجهاز ده</button></div>`}`}<p class="adm">للإدارة: كلمات المرور تُحفظ مشفّرة ولا يمكن عرضها لأحد، ويمكنك تعيين كلمة مرور جديدة لأي مستخدم إذا نسيها. لتغيير كلمة مرورك يلزم إدخال كلمة المرور الحالية. عند تعيين كلمة مرور لأي مدير يصدر «كود استرجاع» يظهر مرة واحدة؛ احفظه بعيداً عن المحل لاستخدامه لو نُسيت كلمة المرور. إذا كانت كلمة مرورك ما زالت 1234 فغيّرها الآن.</p>`;
     else b = `<p>نسخة احتياطية كاملة من كل البيانات (منتجات، فواتير، عملاء، موردين، ورديات، طلبات، إعدادات).</p><div class="row"><button class="btn pri" data-a="backup">تنزيل نسخة احتياطية</button><label class="btn">استرجاع من نسخة<input type="file" id="restore" accept=".json" hidden></label></div>
   <p class="adm">للإدارة: ${cloud ? "البيانات محفوظة سحابياً ومتزامنة بين كل الأجهزة التي تفتح النظام بحسابك أو بحسابات من شاركت معهم النظام." : "النظام يعمل الآن في الوضع المحلي على هذا الجهاز فقط — احرص على تنزيل نسخة احتياطية دورياً."} الاسترجاع يستبدل البيانات الحالية.</p>
   ${DEMO ? '<h3 style="margin-top:16px">إعادة ضبط التجربة</h3><p class="mut hint">يمسح كل ما سجلته في التجربة ويرجّع البيانات التجريبية من البداية.</p><button class="btn dng" data-a="demoReset">إعادة ضبط</button>' : ""}<h3 style="margin-top:16px">بيانات تجريبية</h3><p class="mut hint">لتجربة النظام: تضيف منتجات وعملاء وعرضاً نموذجياً. يمكن حذفها لاحقاً.</p><button class="btn" data-a="demo">إضافة بيانات تجريبية</button>`;
     $("#main").innerHTML = `<div class="card"><div class="tabs">${t("store", "بيانات المحل والإيصال")}${t("rules", "السياسات والولاء والقوائم")}${t("branches", "الفروع")}${t("users", "المستخدمون والصلاحيات")}${t("web", "المتجر الإلكتروني")}${t("data", "النسخ الاحتياطي")}</div>${b}</div>`;
     if (seTab === "web") webSettingsInit();
+    {
+      const pk = $("#plk");
+      if (pk) pk.onchange = async () => {
+        C().posLock = pk.checked;
+        await putCfg();
+        toast2(pk.checked ? "دخول المستخدمين بقى من الأجهزة المعتمدة بس" : "المستخدمين يقدروا يدخلوا من أي جهاز");
+      };
+    }
     const rs = $("#restore");
     if (rs) rs.onchange = async (e) => {
       const f = e.target.files[0];
@@ -11340,10 +11425,32 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         toast2("ملف غير صالح");
       }
     };
+  }, tabsDlg2 = function(i) {
+    const c = C(), u = c.users[i];
+    if (!u || u.role === "admin") return;
+    const cur = new Set(userTabs(u)), lab = (t) => (TABS.find((x) => x[0] === t) || [])[1] || t;
+    const groups = NAVG.filter((g) => g[3]).map((g) => [g[1], g[3]]).concat([["أخرى", TABS.map((x) => x[0]).filter((t) => t !== "dash" && t !== "settings" && !NAVG.some((g) => (g[3] || []).includes(t)))]]).filter((g) => g[1].length);
+    open2(`<h3>التابات المسموحة — ${esc(u.name)}</h3><p class="mut hint">«الرئيسية» متاحة للكل، و«الإعدادات» للمدير بس.</p>
+ ${groups.map(([gl, ts]) => `<fieldset class="tgrp"><legend><label><input type="checkbox" data-tg="${esc(gl)}" ${ts.every((t) => cur.has(t)) ? "checked" : ""}> <b>${esc(gl)}</b></label></legend>${ts.map((t) => `<label class="tchk"><input type="checkbox" data-tt="${t}" data-g="${esc(gl)}" ${cur.has(t) ? "checked" : ""}> ${esc(lab(t))}</label>`).join("")}</fieldset>`).join("")}
+ <div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn pri" id="tok">حفظ التابات</button></div>`);
+    $$("[data-tg]").forEach((g) => g.onchange = () => $$(`[data-g="${g.dataset.tg}"]`).forEach((x) => x.checked = g.checked));
+    $$("[data-tt]").forEach((x) => x.onchange = () => {
+      const g = $(`[data-tg="${x.dataset.g}"]`);
+      g.checked = $$(`[data-g="${x.dataset.g}"]`).every((y) => y.checked);
+    });
+    $("#tok").onclick = async () => {
+      const t = $$("[data-tt]").filter((x) => x.checked).map((x) => x.dataset.tt);
+      if (!t.length) return toast2("اختار تابة واحدة على الأقل");
+      u.tabs = t;
+      await putCfg();
+      close2();
+      vSettings2();
+      toast2("تم حفظ التابات المسموحة لـ " + u.name);
+    };
   }, userDlg2 = function(i) {
     const c = C(), isNew = i < 0, u = isNew ? { id: "u" + uid().slice(-6), name: "", role: "cashier" } : c.users[i], self = u.id === me.id;
     open2(`<h3>${isNew ? "مستخدم جديد" : "تغيير كلمة المرور — " + esc(u.name)}</h3><div class="fg">
- ${isNew ? `<label class="f">الاسم *<input id="un" autofocus></label><label class="f">الصلاحية<select id="ur">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${k === "cashier" ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+ ${isNew ? `<label class="f">الاسم *<input id="un" autofocus></label><label class="f">نوع الحساب<select id="ur"><option value="cashier" selected>مستخدم (تحدد تاباته بعد الحفظ)</option><option value="admin">مدير النظام</option></select></label>` : ""}
  ${self ? '<label class="f">كلمة المرور الحالية *<input id="pw0" type="password" autocomplete="current-password" autofocus></label>' : ""}
  <label class="f">كلمة المرور الجديدة *<input id="pw1" type="password" autocomplete="new-password" ${!isNew && !self ? "autofocus" : ""}></label><label class="f">تأكيد كلمة المرور *<input id="pw2" type="password" autocomplete="new-password"></label></div>
  <p class="mut hint">من 4 إلى 12 حرفاً أو رقماً. يُفضّل خليط من حروف وأرقام يسهل عليك تذكّره.</p>
@@ -11427,7 +11534,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       showRec2(u, code);
     };
   };
-  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webAgo = webAgo2, webLampState = webLampState2, webLampBtn = webLampBtn2, updWebLamp = updWebLamp2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
+  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, devId = devId2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, retPts = retPts2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, supRet = supRet2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webAgo = webAgo2, webLampState = webLampState2, webLampBtn = webLampBtn2, updWebLamp = updWebLamp2, webSettings = webSettings2, vSettings = vSettings2, tabsDlg = tabsDlg2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const EN_DICT = (
     /*DICT*/
@@ -11813,7 +11920,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   const brName = (id) => (C().branches.find((b) => b.id === id) || {}).name || "—";
   const uName = (id) => (C().users.find((u) => u.id === id) || {}).name || "—";
   const isAdm = () => (me == null ? void 0 : me.role) === "admin";
-  const ROLES = { admin: "مدير النظام", cashier: "كاشير", stock: "أمين مخزن" };
+  const ROLES = { admin: "مدير النظام", cashier: "مستخدم", stock: "مستخدم" };
   const prod = (id) => S.products.find((p) => p.id === id);
   const vOf = (p, vid) => p == null ? void 0 : p.vars.find((v) => v.id === vid);
   const stk = (v, b = branch) => {
@@ -11953,9 +12060,14 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     ["acct", "الحسابات العامة", ["admin"]],
     ["settings", "الإعدادات", ["admin"]]
   ];
+  const roleTabs = (role) => TABS.filter((x) => x[2].includes(role) && !(x[3] && role !== "admin")).map((x) => x[0]).filter((t) => t !== "settings");
+  const userTabs = (u) => u.role === "admin" ? TABS.map((x) => x[0]) : Array.isArray(u.tabs) ? ["dash", ...u.tabs.filter((t) => t !== "settings")] : roleTabs(u.role);
   const allowed = (t) => {
     const r = TABS.find((x) => x[0] === t);
-    return r && me && r[2].includes(me.role);
+    if (!r || !me) return false;
+    if (me.role === "admin") return true;
+    if (Array.isArray(me.tabs)) return t !== "settings" && userTabs(me).includes(t);
+    return r[2].includes(me.role);
   };
   const ACSUB = [["fin", "الملخص المالي", "dollar"], ["exp", "المصروفات", "dollar"], ["set", "تسويات التحصيل", "swap"], ["jr", "قيود اليومية", "report"], ["gl", "دفتر الأستاذ", "history"], ["tb", "ميزان المراجعة", "sheet"], ["pl", "قائمة الدخل", "chart"], ["bs", "الميزانية العمومية", "shield"], ["coa", "دليل الحسابات", "report"]];
   const NAVG = [["dash"], ["sales", "المبيعات", "cart", ["pos", "returns", "orders", "customers", "promos"]], ["inv", "المخزون والمشتريات", "box", ["products", "stock", "purchases"]], ["gl", "الحسابات العامة", "dollar", ["acct", "shifts"]], ["rp", "التقارير", "chart", ["reports"]], ["settings"]];
@@ -11975,6 +12087,22 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     var _a;
     return u.ph ? await hashPw(u.id, pw) === u.ph : pw === String((_a = u.pin) != null ? _a : "");
   }
+  const LOCALPC = location.protocol === "file:" && !window.claude && !DEMO;
+  const posLockOn = () => !DEMO && C().posLock !== false;
+  const devOk = () => {
+    const d = devId2();
+    return !!d && (C().posDevs || []).some((x) => x.id === d);
+  };
+  const devBlocked = (u) => u && u.role !== "admin" && posLockOn() && !devOk();
+  async function approveDev(name) {
+    const d = devId2();
+    if (!d) return false;
+    const c = C();
+    c.posDevs = (c.posDevs || []).filter((x) => x.id !== d);
+    c.posDevs.push({ id: d, name: name || "جهاز المحل", date: today(), by: (me == null ? void 0 : me.id) || "" });
+    await putCfg();
+    return true;
+  }
   async function tryLogin() {
     const u = C().users.find((x) => x.id === lockU);
     if (!u) {
@@ -11982,6 +12110,15 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       return;
     }
     if (u && await pwOk(u, $("#pin").value)) {
+      if (devBlocked(u)) {
+        $("#lockMsg").textContent = "الدخول ده مسموح من جهاز نقطة البيع في المحل بس — المدير يقدر يعتمد الجهاز ده من الإعدادات";
+        $("#pin").value = "";
+        return;
+      }
+      if (u.role === "admin" && LOCALPC && posLockOn() && !(C().posDevs || []).length) {
+        me = u;
+        await approveDev("كمبيوتر المحل");
+      }
       me = u;
       $("#lock").style.display = "none";
       bday = today();
@@ -12264,7 +12401,12 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       const dr = pays.find((p) => p.m === "deferred");
       if (dr) cu.debt = Math.max(0, r2((cu.debt || 0) - dr.amt));
       if (mode === "credit") cu.credit = r2((cu.credit || 0) + total);
-      cu.points = Math.max(0, r2((cu.points || 0) - Math.floor(total / C().loy.per)));
+      const off = retPts2(s, r.id, total);
+      if (off) {
+        r.ptsOff = off;
+        await put("sales", r);
+      }
+      cu.points = Math.max(0, r2((cu.points || 0) - off));
       cu.spent = r2((cu.spent || 0) - total);
       await put("customers", cu);
     }
@@ -12292,6 +12434,8 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     await put("moves", { id: uid(), type, date: today(d), time: nowT(d), ts: d.getTime(), branch, to: to || "", user: me.id, note, lines });
   }
   let puTab = "po";
+  const PRET_R = ["عيب صناعة", "مقاس أو لون خطأ", "زيادة عن الكمية المطلوبة", "تالف في الشحن", "أخرى"];
+  const pretNo = (r) => "PR-" + String(r.no).padStart(5, "0");
   let cuQ = "";
   const tier = (c) => {
     const s = c.spent || 0;
@@ -12779,6 +12923,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     return raw.match(/.{4}/g).join("-");
   }
   const splitL = (s) => s.split(/[،,\n]/).map((x) => x.trim()).filter(Boolean);
+  const splitV = (s) => [...new Set(s.split(/[،,\n\-\/|;؛]+/).map((x) => x.trim()).filter(Boolean))];
   async function settingsAct(a, b) {
     const c = C();
     if (a === "saveStore") {
@@ -12788,7 +12933,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       await putCfg();
       toast2("تم الحفظ");
     } else if (a === "saveRules") {
-      Object.assign(c, { low: +$("#r_low").value || 0, maxDisc: +$("#r_md").value || 0, varLimit: +$("#r_var").value || 0, retDays: +$("#r_rd").value || 14, defDays: +$("#r_dd").value || 30, cats: splitL($("#r_cats").value), sizes: splitL($("#r_sz").value), colors: splitL($("#r_cl").value) });
+      Object.assign(c, { low: +$("#r_low").value || 0, maxDisc: +$("#r_md").value || 0, varLimit: +$("#r_var").value || 0, retDays: +$("#r_rd").value || 14, defDays: +$("#r_dd").value || 30, cats: splitL($("#r_cats").value), sizes: splitV($("#r_sz").value), colors: splitV($("#r_cl").value) });
       c.loy = { on: !!$("#l_on").value, per: +$("#l_per").value || 10, val: +$("#l_val").value || 0, min: +$("#l_min").value || 0 };
       await putCfg();
       toast2("تم الحفظ");
@@ -12825,6 +12970,16 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       c.users.splice(+b.dataset.ud, 1);
       await putCfg();
       vSettings2();
+    } else if (b == null ? void 0 : b.dataset.ut) tabsDlg2(+b.dataset.ut);
+    else if (a === "devok") {
+      if (await approveDev($("#dvn").value.trim())) toast2("تم اعتماد الجهاز ده لنقطة البيع");
+      else toast2("المتصفح ده مانع الحفظ — مش هينفع يتعتمد");
+      vSettings2();
+    } else if (b == null ? void 0 : b.dataset.dd) {
+      c.posDevs.splice(+b.dataset.dd, 1);
+      await putCfg();
+      vSettings2();
+      toast2("تم إلغاء اعتماد الجهاز");
     } else if (a === "backup") {
       const blob = new Blob([JSON.stringify(S)], { type: "application/json" });
       try {
@@ -12928,7 +13083,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       rp.to = b.dataset.rt;
       return vReports2();
     }
-    if (b.dataset.bd || b.dataset.ud || b.dataset.pw || b.dataset.rc) return settingsAct("", b);
+    if (b.dataset.bd || b.dataset.ud || b.dataset.pw || b.dataset.rc || b.dataset.ut || b.dataset.dd) return settingsAct("", b);
     switch (a) {
       case "openShift":
         return openShiftDlg2();
@@ -13103,6 +13258,8 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         return supForm2(S.suppliers.find((s) => s.id === id));
       case "suppay":
         return supPay2(id);
+      case "supret":
+        return supRet2(id);
       case "newc2":
         return custForm2();
       case "editc":
@@ -13247,7 +13404,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         uid0 = sessionStorage.getItem("alis-me") || "";
       } catch (e) {
       }
-      const u = C().users.find((x) => x.id === uid0);
+      const u = C().users.find((x) => x.id === uid0 && !devBlocked(x));
       if (u) {
         me = u;
         try {
