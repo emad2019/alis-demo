@@ -11543,12 +11543,10 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
  <label class="tchk"><input type="checkbox" id="wpC" checked> العملاء</label>
  <label class="tchk"><input type="checkbox" id="wpS" checked> الموردين</label>
  <label class="tchk"><input type="checkbox" id="wpR" checked> العروض والكوبونات</label></fieldset>
- <label class="f">اكتب كلمة «مسح» للتأكيد<input id="wpT" autocomplete="off"></label>
  <label class="f">كلمة مرور المدير<input id="wpW" type="password" autocomplete="current-password"></label>
  <p class="warn">مش هينفع ترجع في الخطوة دي إلا من النسخة الاحتياطية اللي هتنزل دلوقتي.</p>
- <div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn dng" id="wpOk">مسح البيانات</button></div>`);
+ <div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn dng" id="wpOk">مسح</button></div>`);
     $("#wpOk").onclick = async () => {
-      if ($("#wpT").value.trim() !== "مسح") return toast2("اكتب كلمة «مسح» للتأكيد");
       if (!await pwOk(me, $("#wpW").value)) return toast2("كلمة مرور المدير غير صحيحة");
       const btn = $("#wpOk");
       btn.disabled = true;
