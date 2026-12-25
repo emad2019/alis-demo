@@ -9487,7 +9487,7 @@ ${m2}`;
  <div class="mf"><button class="btn" data-a="x">رجوع</button><button class="btn red" id="pok" style="min-height:52px;font-size:18px">تأكيد وإصدار الفاتورة</button></div>`);
     const inp = $("#pamt");
     const draw = () => {
-      var _a, _b, _c, _d;
+      var _a, _b, _c, _d, _e, _f;
       const { rem } = pre();
       if (m !== "cash") {
         inp.value = rem;
@@ -9504,9 +9504,12 @@ ${m2}`;
           $("#pok").disabled = true;
           return;
         }
-        $("#prem").innerHTML = `<span class="warn">هيتسجّل ${esc(money(rem))} آجل على ${esc(cu.name)} — المستحق بعدها ${esc(money((cu.debt || 0) + rem))}</span>`;
+        {
+          const ph = (((_c = $("#pcp")) == null ? void 0 : _c.value) || "").replace(/[^\d+]/g, ""), cx = cu || S.customers.find((x) => ph && x.phone === ph), nm = cu ? cu.name : (((_d = $("#pcn")) == null ? void 0 : _d.value) || "").trim() || cx && cx.name || "";
+          $("#prem").innerHTML = `<span class="warn">هيتسجّل ${esc(money(rem))} آجل على ${esc(nm)} — المستحق بعدها ${esc(money((cx && cx.debt || 0) + rem))}</span>`;
+        }
       }
-      $("#pok").disabled = rem > 0 && (isNaN(paid) || ch < 0) || m === "deferred" && !cu && !(((_c = $("#pcn")) == null ? void 0 : _c.value.trim()) && ((_d = $("#pcp")) == null ? void 0 : _d.value.trim()));
+      $("#pok").disabled = rem > 0 && (isNaN(paid) || ch < 0) || m === "deferred" && !cu && !(((_e = $("#pcn")) == null ? void 0 : _e.value.trim()) && ((_f = $("#pcp")) == null ? void 0 : _f.value.trim()));
     };
     ["pcn", "pcp"].forEach((id) => {
       const e = $("#" + id);
