@@ -11393,7 +11393,9 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
   ${devOk() ? "" : `<div class="row" style="margin-top:8px"><input class="in" id="dvn" placeholder="اسم الجهاز، مثلاً: كاشير 1" maxlength="40" style="flex:1"><button class="btn pri" data-a="devok">اعتماد الجهاز ده</button></div>`}`}<p class="adm">للإدارة: كلمات المرور تُحفظ مشفّرة ولا يمكن عرضها لأحد، ويمكنك تعيين كلمة مرور جديدة لأي مستخدم إذا نسيها. لتغيير كلمة مرورك يلزم إدخال كلمة المرور الحالية. عند تعيين كلمة مرور لأي مدير يصدر «كود استرجاع» يظهر مرة واحدة؛ احفظه بعيداً عن المحل لاستخدامه لو نُسيت كلمة المرور. إذا كانت كلمة مرورك ما زالت 1234 فغيّرها الآن.</p>`;
     else b = `<p>نسخة احتياطية كاملة من كل البيانات (منتجات، فواتير، عملاء، موردين، ورديات، طلبات، إعدادات).</p><div class="row"><button class="btn pri" data-a="backup">تنزيل نسخة احتياطية</button><label class="btn">استرجاع من نسخة<input type="file" id="restore" accept=".json" hidden></label></div>
   <p class="adm">للإدارة: ${cloud ? "البيانات محفوظة سحابياً ومتزامنة بين كل الأجهزة التي تفتح النظام بحسابك أو بحسابات من شاركت معهم النظام." : "النظام يعمل الآن في الوضع المحلي على هذا الجهاز فقط — احرص على تنزيل نسخة احتياطية دورياً."} الاسترجاع يستبدل البيانات الحالية.</p>
-  ${DEMO ? '<h3 style="margin-top:16px">إعادة ضبط التجربة</h3><p class="mut hint">يمسح كل ما سجلته في التجربة ويرجّع البيانات التجريبية من البداية.</p><button class="btn dng" data-a="demoReset">إعادة ضبط</button>' : ""}<h3 style="margin-top:16px">بيانات تجريبية</h3><p class="mut hint">لتجربة النظام: تضيف منتجات وعملاء وعرضاً نموذجياً. يمكن حذفها لاحقاً.</p><button class="btn" data-a="demo">إضافة بيانات تجريبية</button>`;
+  ${DEMO ? '<h3 style="margin-top:16px">إعادة ضبط التجربة</h3><p class="mut hint">يمسح كل ما سجلته في التجربة ويرجّع البيانات التجريبية من البداية.</p><button class="btn dng" data-a="demoReset">إعادة ضبط</button>' : ""}<h3 style="margin-top:16px">بيانات تجريبية</h3><p class="mut hint">لتجربة النظام: تضيف منتجات وعملاء وعرضاً نموذجياً. يمكن حذفها لاحقاً.</p><button class="btn" data-a="demo">إضافة بيانات تجريبية</button>
+  ${DEMO ? "" : `<h3 style="margin-top:22px">بدء التشغيل الفعلي</h3><p class="mut hint">بيمسح بيانات التجارب ويبدأ الترقيم من 1. الإعدادات والمستخدمين والفروع والأجهزة المعتمدة بيفضلوا زي ما هم. السيستم بينزّل نسخة احتياطية الأول.</p>
+  <button class="btn dng" data-a="wipe">مسح بيانات التجارب</button>`}`;
     $("#main").innerHTML = `<div class="card"><div class="tabs">${t("store", "بيانات المحل والإيصال")}${t("rules", "السياسات والولاء والقوائم")}${t("branches", "الفروع")}${t("users", "المستخدمون والصلاحيات")}${t("web", "المتجر الإلكتروني")}${t("data", "النسخ الاحتياطي")}</div>${b}</div>`;
     if (seTab === "web") webSettingsInit();
     {
@@ -11533,8 +11535,62 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       toast2("تم تعيين كلمة المرور — هذا كود الاسترجاع الجديد");
       showRec2(u, code);
     };
+  }, wipeDlg2 = function() {
+    if (!isAdm()) return;
+    open2(`<h3>مسح بيانات التجارب</h3><p>هيتمسح دايماً: الفواتير والمرتجعات، الورديات، طلبات المتجر الإلكتروني، المشتريات، حركات المخزون، القيود اليدوية، المصروفات، التسويات.</p>
+ <fieldset class="tgrp"><legend><b>وكمان امسح:</b></legend>
+ <label class="tchk"><input type="checkbox" id="wpP"> المنتجات (ولو سيبتها، المخزون هيرجع صفر)</label>
+ <label class="tchk"><input type="checkbox" id="wpC" checked> العملاء</label>
+ <label class="tchk"><input type="checkbox" id="wpS" checked> الموردين</label>
+ <label class="tchk"><input type="checkbox" id="wpR" checked> العروض والكوبونات</label></fieldset>
+ <label class="f">اكتب كلمة «مسح» للتأكيد<input id="wpT" autocomplete="off"></label>
+ <label class="f">كلمة مرور المدير<input id="wpW" type="password" autocomplete="current-password"></label>
+ <p class="warn">مش هينفع ترجع في الخطوة دي إلا من النسخة الاحتياطية اللي هتنزل دلوقتي.</p>
+ <div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn dng" id="wpOk">مسح البيانات</button></div>`);
+    $("#wpOk").onclick = async () => {
+      if ($("#wpT").value.trim() !== "مسح") return toast2("اكتب كلمة «مسح» للتأكيد");
+      if (!await pwOk(me, $("#wpW").value)) return toast2("كلمة مرور المدير غير صحيحة");
+      const btn = $("#wpOk");
+      btn.disabled = true;
+      btn.textContent = "جاري المسح…";
+      try {
+        const blob = new Blob([JSON.stringify(S)], { type: "application/json" });
+        await saveFile(`Alis Store backup before reset ${today()}.json`, blob);
+      } catch (e) {
+      }
+      const keepP = !$("#wpP").checked, cols = ["sales", "shifts", "orders", "purchases", "moves", "journals", "expenses", "settles"];
+      if (!keepP) cols.push("products");
+      if ($("#wpC").checked) cols.push("customers");
+      if ($("#wpS").checked) cols.push("suppliers");
+      if ($("#wpR").checked) cols.push("promos");
+      for (const c of cols) for (const x of [...S[c]]) await del(c, x.id);
+      if (keepP) for (const p of S.products) {
+        p.vars.forEach((v) => v.stock = {});
+        await put("products", p);
+      }
+      for (const c of S.customers) {
+        Object.assign(c, { points: 0, credit: 0, debt: 0, spent: 0, visits: 0, pays: [], last: "" });
+        await put("customers", c);
+      }
+      for (const sp of S.suppliers) {
+        sp.pays = [];
+        sp.rets = [];
+        await put("suppliers", sp);
+      }
+      const cf = C();
+      delete cf.obInvFixed;
+      await putCfg();
+      try {
+        sessionStorage.removeItem("alis-bday");
+      } catch (e) {
+      }
+      close2();
+      jCache = null;
+      render2();
+      toast2("تم مسح بيانات التجارب — السيستم جاهز للتشغيل الفعلي", 5e3);
+    };
   };
-  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, devId = devId2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, retPts = retPts2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, supRet = supRet2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webAgo = webAgo2, webLampState = webLampState2, webLampBtn = webLampBtn2, updWebLamp = updWebLamp2, webSettings = webSettings2, vSettings = vSettings2, tabsDlg = tabsDlg2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
+  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, devId = devId2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, retPts = retPts2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, supRet = supRet2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webAgo = webAgo2, webLampState = webLampState2, webLampBtn = webLampBtn2, updWebLamp = updWebLamp2, webSettings = webSettings2, vSettings = vSettings2, tabsDlg = tabsDlg2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2, wipeDlg = wipeDlg2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const EN_DICT = (
     /*DICT*/
@@ -13004,6 +13060,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         }
       }
     } else if (a === "demo") await demo();
+    else if (a === "wipe") wipeDlg2();
     else if (a === "demoReset") ask2("مسح بيانات التجربة والبدء من جديد؟", () => {
       try {
         localStorage.removeItem(LS);
