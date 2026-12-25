@@ -12896,10 +12896,16 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
     }
     box.innerHTML = `<p>المتجر: <a href="${WEB.site}" target="_blank" rel="noopener" dir="ltr">${WEB.site.replace(/^https?:\/\//, "")}</a> — غير مربوط</p><div class="fg"><label class="f">إيميل حساب المتجر<input id="wem" type="email" dir="ltr" autocomplete="username"></label><label class="f">كلمة المرور<input id="wpw" type="password" dir="ltr" autocomplete="current-password"></label></div><p id="wer" class="bad"></p><button class="btn pri" id="wgo">ربط المتجر</button>`;
     $("#wgo").onclick = async () => {
-      $("#wer").textContent = "";
-      const r = await webC.auth.signInWithPassword({ email: $("#wem").value.trim(), password: $("#wpw").value });
+      $("#wer").textContent = "جاري الربط…";
+      let r;
+      try {
+        r = await webC.auth.signInWithPassword({ email: $("#wem").value.trim().toLowerCase(), password: $("#wpw").value });
+      } catch (e) {
+        r = { error: e };
+      }
       if (r.error) {
-        $("#wer").textContent = "الإيميل أو كلمة المرور غير صحيحة.";
+        const m = String(r.error.message || r.error);
+        $("#wer").textContent = /invalid login|credentials/i.test(m) ? "الإيميل أو كلمة المرور غير صحيحة." : /not confirmed/i.test(m) ? "الإيميل ده لسه مش متأكد في المتجر." : /fetch|network|Load failed/i.test(m) ? "مفيش اتصال بالمتجر — راجع النت وجرّب تاني." : /rate|too many/i.test(m) ? "محاولات كتير — استنى دقيقة وجرّب تاني." : "تعذّر الربط: " + m.slice(0, 80);
         return;
       }
       webUser = r.data.user;
