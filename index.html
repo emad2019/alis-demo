@@ -10829,6 +10829,15 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
           return [uName(s.user), brName(s.branch), s.date + " " + t12(s.time), cl ? s.cdate + " " + t12(s.ctime) : "مفتوحة", +s.float || 0, c.gross, c.ret, c.outs, cl ? s.expected : c.exp, cl ? s.counted : "", cl ? s.counted - s.expected : ""];
         })
       ));
+      const ids = new Set(S.shifts.map((x) => x.id)), inS = (x) => x.shift && ids.has(x.shift), onl = (x) => !inS(x) && x.src && x.src !== "store", sum = (a) => r2(a.reduce((q, x) => q + x.total, 0));
+      const g = [["مبيعات داخل الورديات (نقطة البيع)", sl.filter(inS)], ["طلبات المتجر الإلكتروني والأونلاين (خارج الدرج)", sl.filter(onl)], ["مبيعات غير مربوطة بوردية", sl.filter((x) => !inS(x) && !onl(x))]];
+      const gr = [["مرتجعات داخل الورديات", rt.filter(inS)], ["مرتجعات خارج الورديات", rt.filter((x) => !inS(x))]];
+      R.tables.push(T1(
+        "مطابقة مع تقرير المبيعات والكاشير",
+        [{ h: "البند", f: "t", w: 60 }, { h: "عدد الفواتير", f: "n", w: 15 }, { h: "القيمة", f: "m", w: 25, s: 1 }],
+        [...g.filter((x) => x[1].length || x[0].startsWith("مبيعات داخل")).map(([l, a]) => [l, a.length, sum(a)]), ...gr.filter((x) => x[1].length).map(([l, a]) => [l, a.length, -sum(a)])],
+        { label: "صافي المبيعات (يساوي تقرير طرق الدفع والكاشير)", note: "عمود «المبيعات» في جدول الورديات بيحسب الورديات اللي اتفتحت في الفترة بس. طلبات المتجر الإلكتروني مابتدخلش درج الكاشير، فبتظهر هنا لوحدها." }
+      ));
     } else if (k === "cust") {
       const m = {};
       ss.forEach((s) => {
@@ -13147,6 +13156,24 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         }
       }
     }
+    {
+      const g = {}, hm = (t) => {
+        const d = new Date(t);
+        return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+      };
+      S.sales.forEach((x) => {
+        if (!x.shift) (g[x.date + "|" + x.user] = g[x.date + "|" + x.user] || []).push(x);
+      });
+      Object.entries(g).forEach(([k, a]) => {
+        const [day, u] = k.split("|");
+        a.sort((x, y) => x.ts - y.ts);
+        const t0 = a[0].ts - 36e5, t1 = a[a.length - 1].ts + 18e5, sh = { id: uid(), user: u, branch, date: day, time: hm(t0), ts: t0, float: 500, moves: [], status: "closed", cdate: day, ctime: hm(t1) };
+        a.forEach((x) => x.shift = sh.id);
+        S.shifts.push(sh);
+        const c = shiftCalc2(sh), df = Math.random() < 0.2 ? -(5 + Math.floor(Math.random() * 45)) : 0;
+        Object.assign(sh, { expected: c.exp, counted: r2(c.exp + df), diffNote: df ? "فرق جرد" : "" });
+      });
+    }
     const p0 = ps[0], v0 = p0.vars[0], p1 = ps[2], v1 = p1.vars[1];
     const ol = (p, v, q) => ({ pid: p.id, vid: "", name: p.name, size: "", color: "", bc: p.bc, qty: q, price: p.price });
     S.orders.push(
@@ -13154,6 +13181,10 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       { id: uid(), no: 2, date: today(), time: "11:40", ts: Date.now() - 18e5, status: "new", branch, src: "إنستجرام", ext: "", cust: { name: "محمود علي", phone: "01155554444", addr: "شارع مصطفى النحاس", city: "مدينة نصر" }, lines: [ol(p1, v1, 1)], ship: 60, total: r2(p1.price + 60), pay: "insta", note: "يفضل التسليم بعد 5 مساءً", hist: [{ s: "new", at: today() + " 11:40", u: "u1" }] }
     );
     saveLocal2();
+  }
+  try {
+    if (/[?&]audit=1/.test(location.search)) window.__alis = { S, rp, buildRep: buildRep2, today };
+  } catch (e) {
   }
   async function boot() {
     var _a, _b;
