@@ -30,6 +30,9 @@
   function waIcon() { var sp = document.createElement('span'); sp.setAttribute('aria-hidden', 'true'); sp.className = 'waic';
     sp.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.2-1.4-.8-.7-1.4-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3z"/><path fill="none" stroke="#fff" stroke-width="1.3" d="M12 4.6a7.4 7.4 0 0 0-6.4 11.1L4.6 19.4l3.8-1a7.4 7.4 0 1 0 3.6-13.8z"/></svg>';
     return sp; }
+  var ICPR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>';
+  /* زر طباعة بأيقونة طابعة بس */
+  function prBtn(fn) { var b = h('button', { class: 'btn ghost', type: 'button', title: 'طباعة', 'aria-label': 'طباعة', on: { click: fn } }); b.innerHTML = ICPR; return b; }
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
     if (attrs) for (var k in attrs) { var v = attrs[k]; if (v == null || v === false) continue;
@@ -120,7 +123,7 @@
           h('div', null, (o.items || []).map(function (i) { return h('div', { class: 'row' }, [h('span', null, [i.name + (i.size ? ' — ' + i.size : '') + (i.color ? ' — ' + i.color : '') + ' × ' + i.qty]), h('span', null, [money(i.price * i.qty)])]); }).concat([
             h('div', { class: 'row note' }, [h('span', null, ['الشحن']), h('span', null, [money(o.shipping)])]), h('div', { class: 'row tot' }, [h('span', null, ['الإجمالي']), h('span', null, [money(o.total)])]), h('div', { class: 'note' }, ['الدفع: ' + PAYN[o.payment]])]))]),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center' }, [sel, h('a', { class: 'btn ghost wabtn', href: wa, target: MOBILE ? '_blank' : 'alis-wa', rel: 'noopener', title: 'رسالة واتساب للعميل', 'aria-label': 'رسالة واتساب للعميل' }, [waIcon()]), proofBtn,
-          h('button', { class: 'btn ghost', type: 'button', on: { click: function () { printOrder(o); } } }, ['طباعة'])])]));
+          prBtn(function () { printOrder(o); })])]));
     });
   }
   function printOrder(o) {
@@ -133,7 +136,7 @@
     var loc = String(c.loc || '').trim(), url = /^https?:\/\//.test(loc) ? loc : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([c.address, c.city, 'مصر'].filter(Boolean).join('، '));
     if (window.qrcode) { try { var q = qrcode(0, 'M'); q.addData(/^[\x20-\x7e]*$/.test(url) ? url : encodeURI(url)); q.make(); b.appendChild(d.createElement('hr')); add('b', 'توجيه المندوب', 'qt').style.display = 'block'; var qb = add('div', '', 'qr'); qb.innerHTML = q.createSvgTag(4, 4); qb.appendChild(add('div', 'امسح الكود لفتح ' + (/^https?:/.test(loc) ? 'لوكيشن العميل' : 'العنوان') + ' على خرائط جوجل', 'qn')); } catch (e) { console.error(e); } }
     add('div', 'System by KAYAN CO. — ' + new Date().toLocaleString('ar-EG'), 'k'); var bar = d.createElement('div'); bar.className = 'pbar';
-    var pb = d.createElement('button'); pb.type = 'button'; pb.className = 'pp'; pb.textContent = 'طباعة'; pb.addEventListener('click', function () { w.focus(); w.print(); });
+    var pb = d.createElement('button'); pb.type = 'button'; pb.className = 'pp'; pb.title = 'طباعة'; pb.setAttribute('aria-label', 'طباعة'); pb.innerHTML = ICPR; pb.addEventListener('click', function () { w.focus(); w.print(); });
     var cb = d.createElement('button'); cb.type = 'button'; cb.textContent = 'إغلاق'; cb.addEventListener('click', function () { w.close(); });
     var nt = d.createElement('span'); nt.textContent = 'معاينة الطباعة — راجع البيانات وبعدين دوس «طباعة»'; bar.appendChild(nt); bar.appendChild(pb); bar.appendChild(cb); b.insertBefore(bar, b.firstChild); w.focus();
   }
@@ -229,7 +232,7 @@
   /* ---------- الإعدادات ---------- */
   function settingsView(m) {
     if (!isAdmin()) { m.appendChild(h('div', { class: 'empty' }, ['الإعدادات للمدير بس.'])); return; }
-    function inp(lbl, k, attrs, help) { var e = h('input', Object.assign({ class: 'in', value: SET[k] == null ? '' : SET[k] }, attrs || {})); e.dataset.k = k; return h('label', { class: 'f' }, [lbl, help ? h('small', null, [help]) : null, e]); }
+    function inp(lbl, k, attrs, help) { var e = h('input', Object.assign({ class: 'in', value: SET[k] == null ? '' : SET[k] }, attrs || {})); e.dataset.k = k; return h('label', { class: 'f' }, [lbl, null /* التوضيحات ملغية خارج نسخة Claude */, e]); }
     var open = h('input', { type: 'checkbox', checked: SET.open !== false ? true : null });
     var f = h('form', { class: 'form', style: 'max-width:760px' }, [h('h1', { style: 'margin:0 0 12px;font-size:24px;color:var(--navy)' }, ['إعدادات المتجر']),
       h('label', { class: 'f', style: 'flex-direction:row;align-items:center;gap:8px;margin-bottom:12px' }, [open, 'استقبال الطلبات شغال']),

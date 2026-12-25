@@ -80,7 +80,7 @@ td.n,th.n{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tag.s-new{background:#fff1c2;color:#7a5200}.tag.s-confirmed,.tag.s-preparing{background:#dfe9ff;color:#173c8a}.tag.s-ready,.tag.s-shipped{background:#e4defa;color:#4a2a9a}.tag.s-delivered{background:#d8f3e3;color:#0f6a3b}.tag.s-cancelled,.tag.s-returned{background:#fde0dd;color:#9c1c14}
 .adm{display:none;border-inline-start:4px solid var(--warn);background:light-dark(#fff8e8,#2a2210);padding:8px 12px;border-radius:8px;font-size:13px;color:var(--ink)}
 body.isadm .adm{display:block}
-.nohelp .adm,.nohelp .hint{display:none!important}
+.nohelp .adm,.nohelp .hint,body:not(.isadm) .hint{display:none!important}
 #userPill,#mode{display:none!important}
 .bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;display:flex}.bar i{display:block;height:100%;background:var(--navy)}.bar.r i{background:var(--red)}
 .br{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;font-size:14px}
@@ -8947,7 +8947,7 @@ ${m2}`;
     const can = location.protocol.startsWith("http");
     if (!ROOM) {
       const sug = "alis-" + Math.random().toString(36).slice(2, 6);
-      open2(`<h2>جلسة مشتركة</h2><p class="mut">اكتب نفس الكود على كل الأجهزة، أو ابدأ جلسة وشارك الـ QR. أي إدخال أو تعديل يظهر على الأجهزة التانية فوراً.</p>
+      open2(`<h2>جلسة مشتركة</h2><p class="mut hint">اكتب نفس الكود على كل الأجهزة، أو ابدأ جلسة وشارك الـ QR. أي إدخال أو تعديل يظهر على الأجهزة التانية فوراً.</p>
   <label class="f">كود الجلسة (6 حروف أو أرقام إنجليزي على الأقل)<input id="rmc" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="${sug}" autofocus></label>
   ${can ? "" : '<p class="warn">الجلسة المشتركة تعمل من لينك الديمو على الإنترنت فقط.</p>'}
   <div class="mf"><button class="btn" data-a="x">إلغاء</button><button class="btn pri" id="rmok">اتصال بالجلسة</button></div>`);
@@ -8962,7 +8962,7 @@ ${m2}`;
       return;
     }
     const ln = roomLink2(ROOM);
-    open2(`<h2>جلسة مشتركة: <span dir="ltr">${esc(ROOM)}</span></h2><p class="mut">امسح الـ QR بكاميرا الموبايل، أو افتح اللينك على الجهاز التاني. كل الأجهزة على نفس الكود بتشوف نفس البيانات لحظياً.</p>
+    open2(`<h2>جلسة مشتركة: <span dir="ltr">${esc(ROOM)}</span></h2><p class="mut hint">امسح الـ QR بكاميرا الموبايل، أو افتح اللينك على الجهاز التاني. كل الأجهزة على نفس الكود بتشوف نفس البيانات لحظياً.</p>
  <div style="display:flex;justify-content:center;margin:10px 0"><div style="background:#fff;padding:10px;border:1px solid var(--ln);border-radius:12px;width:220px">${qrSvg2(ln, 5)}</div></div>
  <p dir="ltr" style="text-align:center;word-break:break-all;font-size:14px">${esc(ln)}</p>
  <div class="mf"><button class="btn red" id="rmout">خروج من الجلسة</button><span class="sp"></span><button class="btn" id="rmcp">نسخ الكود</button><a class="btn ico" target="_blank" rel="noopener" title="واتساب" aria-label="واتساب" href="https://wa.me/?text=${encodeURIComponent("افتح ديمو Alis Store المشترك: " + ln)}">${ICW}</a><button class="btn" data-a="x">إغلاق</button></div>`);
@@ -9811,7 +9811,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
  <h3 style="margin-top:10px">الألوان <small class="mut">(اختياري)</small></h3><div class="chips" id="clc">${chips([.../* @__PURE__ */ new Set([...C().colors, ...colors])], colors, "cl")}</div>
  <div class="row" style="margin-top:8px"><input class="in" id="ncl" placeholder="لون أو مقاس جديد"><button class="btn sm" data-a="addcl">+ لون</button><button class="btn sm" data-a="addsz">+ مقاس</button></div>
  <h3 style="margin-top:12px">الكميات — الرصيد الافتتاحي في ${esc(brName(branch))}</h3><div class="scroll" id="mx"></div>
- <div class="mf"><span>${src ? `<button class="btn dng" data-a="pdel">حذف المنتج</button>` : ""}</span><span class="row"><button class="btn" data-a="x">إلغاء</button><button class="btn pri" id="psave">حفظ وطباعة الباركود</button></span></div>`);
+ <div class="mf"><span>${src ? `<button class="btn dng" data-a="pdel">حذف المنتج</button>` : ""}</span><span class="row"><button class="btn" data-a="x">إلغاء</button><button class="btn pri ico" id="psave" title="حفظ وطباعة الباركود" aria-label="حفظ وطباعة الباركود">${ICP}</button></span></div>`);
     draw();
     $("#md").oninput = (e) => {
       if (e.target.dataset.op !== void 0) opening[e.target.dataset.op] = e.target.value;
@@ -10674,6 +10674,8 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       rows.push([e.d, e.ref, e.t, e.dr || "", e.cr || "", run]);
     });
     return { sp, rows, ob: r2(ob) };
+  }, HELP2 = function() {
+    return !document.documentElement.classList.contains("nohelp") && isAdm();
   }, buildRep2 = function(k) {
     if (/^ac_/.test(k)) return acctRep2(k.slice(3), rp.from, rp.to, rp.acc);
     if (k === "supst") {
@@ -10920,7 +10922,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         p.textContent = `معروض أول 3000 صف من ${t.rows.length} — الملف الإكسيل فيه كل الصفوف.`;
         body.appendChild(p);
       }
-      if (t.note) {
+      if (t.note && HELP2()) {
         const p = document.createElement("p");
         p.className = "rpg-n";
         p.textContent = t.note;
@@ -11176,7 +11178,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       })()}</td>` : ""}</tr>`).join("") || `<tr><td colspan="${tb.cols.length + 1}" class="empty">لا توجد حركات في الفترة</td></tr>`}</tbody>${tb.total ? `<tfoot><tr>${tb.total.map((v, i) => `<td class="${["m", "n", "p"].includes(tb.cols[i].f) ? "n" : ""}">${esc(typeof v === "number" ? num(v) : v)}</td>`).join("")}${ac.tab === "jr" ? "<td></td>" : ""}</tr></tfoot>` : ""}</table></div>${tb.note ? `<p class="mut adm">${esc(tb.note)}</p>` : ""}`).join("");
     }
     $("#main").innerHTML = `<div class="card"><div class="row"><label class="f">من<input type="date" id="acF" value="${ac.from}"></label><label class="f">إلى<input type="date" id="acT" value="${ac.to}"></label>
-  <div class="chips">${pre("اليوم", td, td)}${pre("هذا الشهر", td.slice(0, 8) + "01", td)}${pre("هذا العام", td.slice(0, 5) + "01-01", td)}</div><span class="sp"></span>${ac.tab !== "coa" ? `<button class="btn" data-a="acprint">طباعة / تصدير إكسيل</button>` : ""}</div></div>
+  <div class="chips">${pre("اليوم", td, td)}${pre("هذا الشهر", td.slice(0, 8) + "01", td)}${pre("هذا العام", td.slice(0, 5) + "01-01", td)}</div><span class="sp"></span>${ac.tab !== "coa" ? `<button class="btn pri ico" data-a="acprint" title="طباعة / تصدير إكسيل" aria-label="طباعة / تصدير إكسيل">${ICP}</button>` : ""}</div></div>
  <div class="card"><div class="tabs">${t("fin", "الملخص المالي")}${t("exp", "المصروفات")}${t("set", "تسويات التحصيل")}${t("jr", "قيود اليومية")}${t("coa", "دليل الحسابات")}${t("gl", "دفتر الأستاذ")}${t("tb", "ميزان المراجعة")}${t("pl", "قائمة الدخل")}${t("bs", "الميزانية العمومية")}</div>${body}
  <p class="mut adm">للإدارة: القيود تتولد تلقائياً ولحظياً من فواتير البيع والمرتجعات والمشتريات وسداد الموردين وتحصيل الآجل وحركات الخزينة والجرد. القيد اليدوي للأرصدة الافتتاحية ورأس المال والمصروفات خارج الوردية. للربط ببرنامج محاسبة خارجي: صدّر «قيود اليومية» لملف إكسيل.</p></div>`;
     $("#acF").onchange = (e) => {
@@ -11396,7 +11398,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
       showRec2(u, code);
     };
   };
-  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
+  var toast = toast2, open = open2, close = close2, ask = ask2, setLive = setLive2, roomLink = roomLink2, roomGo = roomGo2, roomDlg = roomDlg2, saveLocal = saveLocal2, loadLocal = loadLocal2, addStockP = addStockP2, ensureBc = ensureBc2, ean13 = ean132, nextBc = nextBc2, findBc = findBc2, bcSvg = bcSvg2, qrSvg = qrSvg2, priceCart = priceCart2, shiftCalc = shiftCalc2, decorate = decorate2, crumbs = crumbs2, nav = nav2, closeNg = closeNg2, head = head2, render = render2, kf = kf2, route = route2, lockScreen = lockScreen2, salesIn = salesIn2, bkWarn = bkWarn2, vDash = vDash2, topProducts = topProducts2, newCart = newCart2, vPos = vPos2, scanAdd = scanAdd2, addLine = addLine2, pickVariant = pickVariant2, custPicker = custPicker2, payDlg = payDlg2, lineDiscDlg = lineDiscDlg2, invDiscDlg = invDiscDlg2, saveHeld = saveHeld2, heldDlg = heldDlg2, rcHead = rcHead2, receiptHtml = receiptHtml2, showReceipt = showReceipt2, bindDocBtns = bindDocBtns2, waImage = waImage2, vReturns = vReturns2, findRet = findRet2, retQtyLeft = retQtyLeft2, drawRet = drawRet2, retTotal = retTotal2, vProducts = vProducts2, prodForm = prodForm2, labelsDlg = labelsDlg2, vStock = vStock2, adjDlg = adjDlg2, supBal = supBal2, vPurchases = vPurchases2, supForm = supForm2, supPay = supPay2, poForm = poForm2, vCustomers = vCustomers2, custForm = custForm2, collectDlg = collectDlg2, custHist = custHist2, vPromos = vPromos2, promoForm = promoForm2, vOrders = vOrders2, matchLine = matchLine2, mapOrder = mapOrder2, importDlg = importDlg2, orderForm = orderForm2, locDlg = locDlg2, orderView = orderView2, vShifts = vShifts2, openShiftDlg = openShiftDlg2, cashMove = cashMove2, closeShiftDlg = closeShiftDlg2, shiftReportHtml = shiftReportHtml2, zReport = zReport2, repDash = repDash2, vReports = vReports2, pager = pager2, fitRep = fitRep2, fmtV = fmtV2, totRow = totRow2, supStmt = supStmt2, HELP = HELP2, buildRep = buildRep2, repMeta = repMeta2, paginate = paginate2, printRepSummary = printRepSummary2, journalAll = journalAll2, accBal = accBal2, plOf = plOf2, acctRep = acctRep2, vAcct = vAcct2, expForm = expForm2, settleForm = settleForm2, journalForm = journalForm2, webSettings = webSettings2, vSettings = vSettings2, userDlg = userDlg2, showRec = showRec2, recDlg = recDlg2, forgotDlg = forgotDlg2;
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const EN_DICT = (
     /*DICT*/
@@ -12177,7 +12179,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         const u = URL.createObjectURL(blob);
         const a = document.createElement("div");
         a.className = "noprint";
-        a.innerHTML = `<p><a class="btn pri" href="${u}" target="_blank" rel="noopener">فتح الملف PDF للطباعة</a></p>`;
+        a.innerHTML = `<p><a class="btn pri ico" href="${u}" target="_blank" rel="noopener" title="فتح الملف PDF للطباعة" aria-label="فتح الملف PDF للطباعة">${ICP}</a></p>`;
         $("#md").prepend(a);
       }
     } catch (e) {
@@ -12501,7 +12503,7 @@ ${ret ? "مرتجع" : "فاتورة"}: ${invCode(s)}
         }
         t.rows.forEach((row, i) => put2(row, "", i % 2));
         if (t.total && t.rows.length) put2(t.total, "tot");
-        if (t.note) {
+        if (t.note && HELP2()) {
           const r = ws.addRow([T(t.note)]);
           ws.mergeCells(r.number, 1, r.number, t.cols.length);
           r.getCell(1).font = { name: "Arial", size: 9, italic: true, color: { argb: "FF5D6880" } };
