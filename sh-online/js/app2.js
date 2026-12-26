@@ -594,7 +594,7 @@
   };
   App.exportBackup = function () {
     var tables = ["customers", "vehicles", "vehicle_events", "employees", "employee_salaries", "employee_moves", "payroll_periods", "payroll_lines", "outings", "orders", "order_photos",
-      "order_events", "payments", "payment_allocations", "settings", "profiles"];
+      "order_events", "order_stops", "payments", "payment_allocations", "settings", "role_perms", "profiles"];
     var out = { exported_at: new Date().toISOString(), system: "ALMOTAHEDA SH", by: "System by KAYAN CO." };
     C.toast("جاري تجهيز النسخة...", "info");
     tables.reduce(function (p, t) { return p.then(function () { return App.api.list(t, { limit: 100000 }).then(function (r) { out[t] = r; }); }); }, Promise.resolve()).then(function () {
