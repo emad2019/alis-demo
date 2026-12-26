@@ -77,12 +77,116 @@
   };
   C.confirm = function (msg) { return W.confirm(msg); };
 
+  // زرار العين: إظهار/إخفاء كلمة السر وهي بتتكتب
+  C.pwWrap = function (inp) {
+    var btn = C.el("button", { type: "button", "class": "pweye", "aria-label": "إظهار كلمة السر", title: "إظهار كلمة السر", "aria-pressed": "false" });
+    var draw = function (show) {
+      C.clear(btn);
+      var ns = "http://www.w3.org/2000/svg", g = document.createElementNS(ns, "svg");
+      g.setAttribute("viewBox", "0 0 24 24"); g.setAttribute("width", "20"); g.setAttribute("height", "20"); g.setAttribute("aria-hidden", "true");
+      var path = function (d) { var x = document.createElementNS(ns, "path"); x.setAttribute("d", d); x.setAttribute("fill", "none"); x.setAttribute("stroke", "currentColor"); x.setAttribute("stroke-width", "2"); x.setAttribute("stroke-linecap", "round"); g.appendChild(x); };
+      path("M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"); path("M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z");
+      if (show) path("M3 3l18 18");
+      btn.appendChild(g);
+    };
+    draw(false);
+    btn.addEventListener("click", function () {
+      var show = inp.type === "password"; inp.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      var t = show ? "إخفاء كلمة السر" : "إظهار كلمة السر"; btn.setAttribute("aria-label", t); btn.title = t; draw(show); inp.focus();
+    });
+    var w = C.el("span", { "class": "pwwrap" }, [inp, btn]);
+    w.input = inp;
+    return w;
+  };
+
+
+  // ---------- تحديد المكان على الخريطة من العنوان (بتأكيد المستخدم) ----------
+  // الخريطة: Leaflet + OpenStreetMap. البحث بالعنوان: Nominatim (مصر بس). الناتج إحداثيات بتتحول للينك جوجل ماب.
+  var GEO = "https://nominatim.openstreetmap.org/search", TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  C.loadLeaflet = function () {
+    if (W.L && W.L.map) return Promise.resolve(W.L);
+    if (C._lf) return C._lf;
+    C._lf = new Promise(function (ok, bad) {
+      var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "css/leaflet.css"; document.head.appendChild(css);
+      var sc = document.createElement("script"); sc.src = "js/lib/leaflet.js"; sc.onload = function () { ok(W.L); }; sc.onerror = function () { C._lf = null; bad(new Error("تعذر تحميل الخريطة")); };
+      document.head.appendChild(sc);
+    });
+    return C._lf;
+  };
+  C.geocode = function (text) {
+    text = String(text || "").trim(); if (text.length < 3) return Promise.resolve(null);
+    var tries = [text], parts = text.split(/[،,\-–]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length > 1) tries.push(parts.slice(1).join(" "), parts[parts.length - 1]);
+    var go = function (i) {
+      if (i >= tries.length) return Promise.resolve(null);
+      var url = GEO + "?format=json&limit=1&countrycodes=eg&accept-language=ar&q=" + encodeURIComponent(tries[i]);
+      return fetch(url, { referrerPolicy: "origin", headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (j) { return j && j[0] ? { lat: +j[0].lat, lng: +j[0].lon, exact: i === 0 } : go(i + 1); }, function () { return null; });
+    };
+    return go(0);
+  };
+  C.openMapPicker = function (opts) {
+    // opts: {title, address, value: "lat,lng", onPick(coords)}
+    var box = C.el("div", { "class": "mappick" });
+    var note = C.el("p", { "class": "mapnote", role: "status" }, ["جاري البحث عن العنوان على الخريطة..."]);
+    var holder = C.el("div", { "class": "mapholder" });
+    var coordsTxt = C.el("span", { dir: "ltr" });
+    var okBtn = C.el("button", { type: "button", "class": "primary", disabled: true }, ["تأكيد الموقع"]);
+    box.appendChild(note); box.appendChild(holder); box.appendChild(C.el("p", { "class": "muted small" }, ["حرّك العلامة أو دوس على المكان الصح على الخريطة. ", coordsTxt]));
+    var m = C.modal(opts.title || "تحديد المكان على الخريطة", box, [okBtn]);
+    var cur = null;
+    var set = function (ll) { cur = ll; coordsTxt.textContent = ll.lat.toFixed(6) + "," + ll.lng.toFixed(6); okBtn.disabled = false; };
+    okBtn.addEventListener("click", function () { if (!cur) return; opts.onPick(cur.lat.toFixed(6) + "," + cur.lng.toFixed(6)); m.close(); });
+    var start = null, mv = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(opts.value || "");
+    if (mv) start = { lat: +mv[1], lng: +mv[2], exact: true };
+    Promise.all([C.loadLeaflet(), start ? Promise.resolve(start) : C.geocode(opts.address)]).then(function (r) {
+      var L = r[0], g = r[1];
+      var center = g ? [g.lat, g.lng] : [30.0444, 31.2357];
+      note.textContent = g ? (g.exact ? "ده المكان حسب العنوان. اتأكد إن العلامة على المكان الصح، وبعدين دوس «تأكيد الموقع»." : "لقينا المنطقة بس مش العنوان بالظبط. حرّك العلامة على المكان الصح.") : "مالقيناش العنوان. دوّر على المكان على الخريطة وحط العلامة عليه.";
+      var map = L.map(holder, { attributionControl: true }).setView(center, g ? (g.exact ? 16 : 13) : 6);
+      L.tileLayer(TILES, { maxZoom: 19, referrerPolicy: "origin", attribution: "© OpenStreetMap" }).addTo(map);
+      var icon = L.divIcon({ className: "mappin", html: "", iconSize: [26, 26], iconAnchor: [13, 26] });
+      var mk = L.marker(center, { draggable: true, icon: icon, keyboard: true, title: "المكان" }).addTo(map);
+      if (g) set({ lat: g.lat, lng: g.lng });
+      mk.on("dragend", function () { set(mk.getLatLng()); });
+      map.on("click", function (e) { mk.setLatLng(e.latlng); set(e.latlng); });
+      setTimeout(function () { map.invalidateSize(); }, 150);
+    }).catch(function (e) { note.textContent = (e && e.message) || "تعذر تحميل الخريطة. الصق لينك جوجل ماب في الخانة بدلها."; });
+  };
+  // زرار جنب خانة اللوكيشن + اقتراح تلقائي من العنوان (مابيتحفظش غير بعد التأكيد)
+  C.attachMapPicker = function (mapInp, addrInp, placeInp, title) {
+    var hint = C.el("div", { "class": "maphint hidden", role: "status" });
+    var addrText = function () { return [addrInp && addrInp.value, placeInp && placeInp.value].filter(function (x) { return x && x.trim(); }).join("، "); };
+    var open = function () {
+      C.openMapPicker({ title: title, address: addrText(), value: mapInp.value, onPick: function (v) {
+        mapInp.value = v; mapInp.dispatchEvent(new Event("input", { bubbles: true })); hint.classList.add("hidden"); } });
+    };
+    var btn = C.el("button", { type: "button", "class": "btn small mapbtn" }, ["📍 تحديد على الخريطة"]);
+    btn.addEventListener("click", open);
+    var t = null;
+    var suggest = function () {
+      if (mapInp.value.trim() || !addrInp || addrInp.value.trim().length < 4) { hint.classList.add("hidden"); return; }
+      clearTimeout(t); t = setTimeout(function () {
+        C.geocode(addrText()).then(function (g) {
+          if (!g || mapInp.value.trim()) return;
+          C.clear(hint); hint.appendChild(document.createTextNode(g.exact ? "لقينا العنوان على الخريطة. " : "لقينا المنطقة على الخريطة. "));
+          var b2 = C.el("button", { type: "button", "class": "linkbtn" }, ["افتح الخريطة وأكّد المكان"]); b2.addEventListener("click", open);
+          hint.appendChild(b2); hint.classList.remove("hidden");
+        });
+      }, 900);
+    };
+    if (addrInp) addrInp.addEventListener("change", suggest);
+    var wrap = C.el("div", { "class": "maptools" }, [btn, hint]);
+    return wrap;
+  };
+
   // ---------- النماذج ----------
   // fields: [{name,label,type,req,opts:[[v,l]],min,max,step,maxlength,help,value,dir,placeholder}]
   C.form = function (fields, values, onSubmit, submitLabel, extra) {
     values = values || {};
     var f = C.el("form", { "class": "form", novalidate: true });
-    var grid = C.el("div", { "class": "grid" });
+    var grid = C.el("div", { "class": "grid" }), mapFields = [];
     fields.forEach(function (fd) {
       if (fd.type === "section") { f.appendChild(grid); f.appendChild(C.el("h3", { "class": "fsec" }, [fd.label])); grid = C.el("div", { "class": "grid" }); return; }
       var v = values[fd.name] !== undefined && values[fd.name] !== null ? values[fd.name] : (fd.value !== undefined ? fd.value : "");
@@ -100,12 +204,18 @@
           step: fd.step || (fd.type === "number" ? "0.01" : null), maxlength: fd.maxlength || (fd.type === "number" || fd.type === "date" || fd.type === "datetime-local" ? null : 120),
           dir: fd.dir || (/number|date|tel|email|url/.test(fd.type || "") ? "ltr" : null), placeholder: fd.placeholder, inputmode: fd.type === "tel" ? "tel" : null });
         inp.value = v;
+        if (fd.type === "password") inp = C.pwWrap(inp);
       }
-      grid.appendChild(C.el("div", { "class": "field" + (fd.wide ? " wide" : "") }, [
+      var fieldEl = C.el("div", { "class": "field" + (fd.wide ? " wide" : "") }, [
         C.el("label", { "for": id }, [fd.label, fd.req ? C.el("span", { "class": "reqmark" }, [" *"]) : null]), inp,
-        fd.help && window.SH_SHOW_HINTS ? C.el("small", { "class": "help" }, [fd.help]) : null, C.el("span", { "class": "ferr", "data-err": fd.name })]));
+        fd.help && window.SH_SHOW_HINTS ? C.el("small", { "class": "help" }, [fd.help]) : null, C.el("span", { "class": "ferr", "data-err": fd.name })]);
+      if (fd.isMap) mapFields.push({ inp: inp, fd: fd, el: fieldEl });
+      grid.appendChild(fieldEl);
     });
     f.appendChild(grid);
+    mapFields.forEach(function (mf) {
+      mf.el.appendChild(C.attachMapPicker(mf.inp, mf.fd.addrFrom ? f.elements[mf.fd.addrFrom] : null, mf.fd.placeFrom ? f.elements[mf.fd.placeFrom] : null, mf.fd.label));
+    });
     if (extra) f.appendChild(extra);
     var msg = C.el("div", { "class": "flash err hidden", role: "alert" });
     f.insertBefore(msg, f.firstChild);

@@ -68,7 +68,7 @@
         var pids = allocs.map(function (x) { return x.payment_id; });
         return (pids.length ? a.list("payments", { in: { id: pids } }) : Promise.resolve([])).then(function (pays) {
           var remain = {};
-          orders.forEach(function (o) { var t = +o.price + +o.waiting_charge;
+          orders.forEach(function (o) { var t = App.due(o);
             allocs.filter(function (x) { return x.order_id === o.id; }).forEach(function (x) { var pp = pays.find(function (y) { return y.id === x.payment_id; });
               if (pp && pp.cheque_status !== "مرتد") t -= +x.amount; });
             remain[o.id] = Math.max(0, Math.round(t * 100) / 100); });
@@ -166,12 +166,16 @@
     var km = odos.length > 1 ? Math.max.apply(null, odos) - Math.min.apply(null, odos) : 0;
     var oids = outs.map(function (x) { return x.id; });
     var os = orders.filter(function (o) { return oids.indexOf(o.outing_id) >= 0 && o.status !== "ملغي"; });
-    var rev = os.reduce(function (s, o) { return s + +o.price + +o.waiting_charge; }, 0), toll = os.reduce(function (s, o) { return s + +o.toll_amount; }, 0),
-      fines = os.reduce(function (s, o) { return s + +o.fines_amount; }, 0);
+    // الكارتة والمخالفات «على العميل» بتدخل في الإيراد، و«علينا» بتدخل في التكلفة
+    var rev = os.reduce(function (s, o) { return s + App.due(o); }, 0),
+      toll = os.reduce(function (s, o) { return s + (o.toll_on_customer ? 0 : +o.toll_amount); }, 0),
+      fines = os.reduce(function (s, o) { return s + (o.fines_on_customer ? 0 : +o.fines_amount); }, 0);
+    // تكلفة التشغيل المحسوبة: الكيلومترات ÷ استهلاك العربية × سعر السولار × المعامل
+    var opCost = outs.reduce(function (s, x) { return s + App.outingCost(x).cost; }, 0);
     var fuel = sum("fuel"), oil = sum("oil"), maint = sum("maintenance"), fixed = +v.fixed_monthly || 0;
     var cost = fuel + oil + maint + toll + fines + fixed;
     return { km: km, liters: sum("fuel", "liters"), fuel: fuel, oil: oil, maint: maint, toll: toll, fines: fines, fixed: fixed, trips: outs.length, orders: os.length,
-      rev: rev, cost: cost, profit: rev - cost, cpk: km ? cost / km : 0, oilDates: ev.filter(function (e) { return e.kind === "oil"; }).map(function (e) { return e.ev_date; }) };
+      rev: rev, cost: cost, profit: rev - cost, opCost: opCost, cpk: km ? cost / km : 0, oilDates: ev.filter(function (e) { return e.kind === "oil"; }).map(function (e) { return e.ev_date; }) };
   };
   R.vehicle = function (p, q) {
     var a = App.api, id = +p[0], v = App.veh(id), month = q.month || C.month();
@@ -196,13 +200,13 @@
         var fields = App.perm("vehicles", "insert") ? VEH_F : VEH_F.filter(function (f) { return ["license_expiry", "has_crane", "status", "notes"].indexOf(f.name) >= 0; });
         var m = C.modal("تعديل " + v.name, C.form(fields, v, function (d) { return a.update("vehicles", { id: id }, d).then(function () { m.close(); C.toast("تم الحفظ"); App.loadCache().then(App.render); }); }, "حفظ")); }));
       if (App.perm("vehicles", "delete")) actions.push(App.btn("حذف العربية", function () {
-        if (!C.confirm("حذف العربية " + v.name + " نهائيًا؟ (مش هينفع لو ليها طلعات أو سجلات)")) return;
-        a.remove("vehicles", { id: id }).then(function () { C.toast("تم الحذف"); App.loadCache().then(function () { App.go("vehicles"); }); }).catch(function () { C.toast("مش هينفع تتحذف لأن ليها طلعات أو سجلات. غيّر حالتها لـ «متوقفة».", "err"); }); }, "dangerbtn"));
+        if (!C.confirm("حذف العربية " + v.name + " نهائيًا؟ (مش هينفع لو ليها أوامر تشغيل أو سجلات)")) return;
+        a.remove("vehicles", { id: id }).then(function () { C.toast("تم الحذف"); App.loadCache().then(function () { App.go("vehicles"); }); }).catch(function () { C.toast("مش هينفع تتحذف لأن ليها أوامر تشغيل أو سجلات. غيّر حالتها لـ «متوقفة».", "err"); }); }, "dangerbtn"));
       var mf = el("form", { "class": "filters" }, [el("label", null, ["الشهر ", el("input", { type: "month", name: "m", value: month })]), el("button", { type: "submit" }, ["عرض"])]);
       mf.addEventListener("submit", function (e) { e.preventDefault(); App.go("vehicle/" + id + "?month=" + mf.elements.m.value); });
       var fin = App.perm("payments", "select") && App.perm("vehicle_events", "insert");
       App.page(v.name + " (" + v.code + ")", actions, [el("div", { "class": "kvs panel" }, [App.kv("النوع", v.kind), App.kv("انتهاء الترخيص", v.license_expiry), App.kv("جمالون", v.has_crane ? "نعم" : "لا"), App.kv("الحالة", App.badge(v.status))]),
-        mf, App.panel("حساب العربية لشهر " + month, [el("div", { "class": "kvs" }, [App.kv("الكيلومترات (من العداد)", C.int(s.km) + " كم"), App.kv("عدد الطلعات / الأوردرات", s.trips + " / " + s.orders),
+        mf, App.panel("حساب العربية لشهر " + month, [el("div", { "class": "kvs" }, [App.kv("الكيلومترات (من العداد)", C.int(s.km) + " كم"), App.kv("عدد أوامر التشغيل / الأوردرات", s.trips + " / " + s.orders),
           App.kv("السولار", C.money(s.fuel) + " ج — " + C.int(s.liters) + " لتر"), App.kv("الزيت", C.money(s.oil) + (s.oilDates.length ? " (" + s.oilDates.join("، ") + ")" : "")),
           App.kv("الصيانة وقطع الغيار", C.money(s.maint)), App.kv("الكارتة / المخالفات", C.money(s.toll) + " / " + C.money(s.fines)),
           fin ? App.kv("الإيراد", C.money(s.rev)) : null, fin ? App.kv("التكلفة (شاملة الثابتة " + C.money(s.fixed) + ")", C.money(s.cost)) : null,
@@ -253,10 +257,10 @@
           actions.push(App.link("#print/employee/" + id, "كشف حساب الموظف", "btn"));
         }
         App.page(e.name + " — " + e.job, actions, [el("div", { "class": "kvs panel" }, [App.kv("الكود", e.code), App.kv("الموبايل", e.phone), App.kv("تاريخ التعيين", e.hire_date),
-          MA ? App.kv("المرتب الشهري", C.money(sal ? sal.base_salary : 0)) : null, MA ? App.kv("رصيد العهدة", C.money(custody)) : null, e.job === "سواق" ? App.kv("عدد الطلعات", String(outs.length)) : null]),
+          MA ? App.kv("المرتب الشهري", C.money(sal ? sal.base_salary : 0)) : null, MA ? App.kv("رصيد العهدة", C.money(custody)) : null, e.job === "سواق" ? App.kv("عدد أوامر التشغيل", String(outs.length)) : null]),
           MA ? App.panel("الخصومات والحوافز والعهد", [App.table(["التاريخ", "الشهر", "النوع", "المبلغ", "السبب"], moves.map(function (m) {
             return el("tr", null, [App.td(m.mv_date, "n"), App.td(m.month, "n"), App.td(App.MOVE[m.kind]), App.td(C.money(m.amount), "n"), App.td(m.reason)]); }))]) : null,
-          e.job === "سواق" ? App.panel("المشاوير اللي طلعها", [App.table(["الطلعة", "التاريخ", "العربية"], outs.map(function (x) {
+          e.job === "سواق" ? App.panel("أوامر التشغيل اللي طلعها", [App.table(["أمر التشغيل", "التاريخ", "العربية"], outs.map(function (x) {
             return el("tr", null, [el("td", null, [App.link("#outing/" + x.id, x.code, "code")]), App.td(x.out_date, "n"), App.td(App.veh(x.vehicle_id).name)]); }))]) : null]);
       });
     });
@@ -307,27 +311,114 @@
   // ======================================================================
   // التقارير
   // ======================================================================
+  // ---------- التقارير التفصيلية ----------
+  var REP_T = [["customers", "حسب العملاء"], ["trips", "حسب أوامر التشغيل"], ["drivers", "حسب السواقين"], ["vehicles", "حسب العربيات"], ["collections", "حسب التحصيلات"]];
+  var PAYF = [["", "كل طرق الدفع"], ["cash", "كاش"], ["instapay", "إنستاباي"], ["wallet", "محفظة إلكترونية"], ["cheque", "شيك"], ["bank", "تحويل بنكي"]];
+  App.reportData = function (t, from, to, method) {
+    var a = App.api, M = C.money;
+    var inRange = function (d) { return d >= from && d <= to; };
+    var base = Promise.all([a.list("orders", { gte: { order_date: from }, lte: { order_date: to } }), a.list("outings", { gte: { out_date: C.addDays(from, -3) }, lte: { out_date: to } })]);
+    if (t === "collections") {
+      var q2 = { gte: { pay_date: from }, lte: { pay_date: to }, order: "pay_date" }; if (method) q2.eq = { method: method };
+      return a.list("payments", q2).then(function (ps) {
+        return a.list("payment_allocations", { in: { payment_id: ps.map(function (x) { return x.id; }).concat([0]) } }).then(function (al) {
+          return a.list("orders", { in: { id: al.map(function (x) { return x.order_id; }).concat([0]) } }).then(function (os) {
+            var om = {}; os.forEach(function (o) { om[o.id] = o; });
+            var byM = {}, tot = 0, ok = 0;
+            var rows = ps.map(function (x) {
+              var ords = al.filter(function (y) { return y.payment_id === x.id; }).map(function (y) { return (om[y.order_id] || {}).order_no || ""; }).join("، ");
+              var good = x.method !== "cheque" || x.cheque_status === "اتحصل";
+              tot += +x.amount; if (good) ok += +x.amount; byM[x.method] = (byM[x.method] || 0) + +x.amount;
+              return [x.code, x.pay_date, App.cust(x.customer_id).name, App.PAY[x.method] || x.method, M(x.amount),
+                x.method === "cheque" ? (x.cheque_no || "") + " — " + (x.cheque_due || "") + " — " + (x.cheque_status || "") : "", ords];
+            });
+            var sum = Object.keys(byM).map(function (k) { return (App.PAY[k] || k) + ": " + M(byM[k]); }).join(" | ");
+            return { title: "تقرير التحصيلات" + (method ? " — " + (App.PAY[method] || method) : ""), head: ["رقم السند", "التاريخ", "العميل", "طريقة الدفع", "المبلغ", "الشيك (رقم — ميعاد — حالة)", "الأوردرات"],
+              rows: rows, foot: ["الإجمالي", "", "", "", M(tot), "المحصّل فعلًا (من غير شيكات لسه): " + M(ok), ""], note: sum };
+          });
+        });
+      });
+    }
+    return base.then(function (r) {
+      var os = r[0].filter(function (o) { return o.status !== "ملغي"; }), outs = r[1], om = {};
+      outs.forEach(function (x) { om[x.id] = x; });
+      var usedOuts = outs.filter(function (x) { return inRange(x.out_date); });
+      var oc = {}; usedOuts.forEach(function (x) { oc[x.id] = App.outingCost(x); });
+      if (t === "customers") {
+        return a.list("payment_allocations", { in: { order_id: os.map(function (o) { return o.id; }).concat([0]) } }).then(function (al) {
+          return a.list("payments", { in: { id: al.map(function (x) { return x.payment_id; }).concat([0]) } }).then(function (ps) {
+            var pm = {}; ps.forEach(function (x) { pm[x.id] = x; });
+            var paid = {}; al.forEach(function (x) { var p2 = pm[x.payment_id]; if (p2 && (p2.method !== "cheque" || p2.cheque_status === "اتحصل")) paid[x.order_id] = (paid[x.order_id] || 0) + +x.amount; });
+            var g = {}, T = [0, 0, 0, 0, 0, 0];
+            os.forEach(function (o) { var k = o.customer_id, x = g[k] || (g[k] = [0, 0, 0, 0, 0, 0]);
+              var tc = (o.toll_on_customer ? +o.toll_amount : 0) + (o.fines_on_customer ? +o.fines_amount : 0), due = App.due(o), pd = Math.min(due, paid[o.id] || 0);
+              x[0]++; x[1] += +o.price; x[2] += +o.waiting_charge; x[3] += tc; x[4] += due; x[5] += pd; });
+            var rows = Object.keys(g).map(function (k) { var x = g[k]; for (var i = 0; i < 6; i++) T[i] += x[i];
+              return [App.cust(+k).name, String(x[0]), M(x[1]), M(x[2]), M(x[3]), M(x[4]), M(x[5]), M(x[4] - x[5])]; })
+              .sort(function (p1, p2) { return p1[0] < p2[0] ? -1 : 1; });
+            return { title: "تقرير حسب العملاء", head: ["العميل", "الأوردرات", "النقل", "الانتظار", "كارتة ومخالفات على العميل", "المستحق", "المحصّل", "المتبقي"],
+              rows: rows, foot: ["الإجمالي", String(T[0]), M(T[1]), M(T[2]), M(T[3]), M(T[4]), M(T[5]), M(T[4] - T[5])] };
+          });
+        });
+      }
+      var byOut = {}; os.forEach(function (o) { (byOut[o.outing_id] = byOut[o.outing_id] || []).push(o); });
+      var outStat = function (x) { var list = byOut[x.id] || [], c = oc[x.id] || App.outingCost(x);
+        var rev = list.reduce(function (s2, o) { return s2 + App.due(o); }, 0), own = list.reduce(function (s2, o) { return s2 + App.ownExp(o); }, 0);
+        var toll = list.reduce(function (s2, o) { return s2 + +o.toll_amount; }, 0), fines = list.reduce(function (s2, o) { return s2 + +o.fines_amount; }, 0);
+        return { n: list.length, km: c.km, liters: c.liters, cost: c.cost, own: own, rev: rev, toll: toll, fines: fines, profit: rev - c.cost - own }; };
+      if (t === "trips") {
+        var T2 = { n: 0, km: 0, cost: 0, own: 0, rev: 0, profit: 0 };
+        var rows2 = usedOuts.sort(function (x, y) { return x.out_date < y.out_date ? -1 : 1; }).map(function (x) { var st = outStat(x);
+          Object.keys(T2).forEach(function (k) { T2[k] += st[k]; });
+          return [x.code, x.out_date, App.veh(x.vehicle_id).name, App.emp(x.driver_id).name, String(st.n), C.int(st.km), M(st.cost), M(st.own), M(st.rev), M(st.profit)]; });
+        return { title: "تقرير حسب أوامر التشغيل", head: ["أمر التشغيل", "التاريخ", "العربية", "السواق", "الأوردرات", "كم", "تكلفة التشغيل", "كارتة ومخالفات علينا", "الإيراد", "الربح"],
+          rows: rows2, foot: ["الإجمالي", "", "", "", String(T2.n), C.int(T2.km), M(T2.cost), M(T2.own), M(T2.rev), M(T2.profit)] };
+      }
+      if (t === "drivers" || t === "vehicles") {
+        var keyOf = t === "drivers" ? function (x) { return x.driver_id; } : function (x) { return x.vehicle_id; };
+        var pr = t === "vehicles" ? a.list("vehicle_events", { gte: { ev_date: from }, lte: { ev_date: to } }) : Promise.resolve([]);
+        return pr.then(function (evs) {
+          var g = {};
+          usedOuts.forEach(function (x) { var k = keyOf(x), st = outStat(x), y = g[k] || (g[k] = { outs: 0, n: 0, km: 0, liters: 0, cost: 0, own: 0, rev: 0, toll: 0, fines: 0, maint: 0 });
+            y.outs++; ["n", "km", "liters", "cost", "own", "rev", "toll", "fines"].forEach(function (f) { y[f] += st[f]; }); });
+          evs.forEach(function (e) { if (e.kind !== "oil" && e.kind !== "maintenance") return; var y = g[e.vehicle_id] || (g[e.vehicle_id] = { outs: 0, n: 0, km: 0, liters: 0, cost: 0, own: 0, rev: 0, toll: 0, fines: 0, maint: 0 }); y.maint += +e.amount || 0; });
+          var T3 = { outs: 0, n: 0, km: 0, liters: 0, cost: 0, own: 0, rev: 0, toll: 0, fines: 0, maint: 0 };
+          var rows3 = Object.keys(g).map(function (k) { var y = g[k]; Object.keys(T3).forEach(function (f) { T3[f] += y[f]; });
+            if (t === "drivers") return [App.emp(+k).name, String(y.outs), String(y.n), C.int(y.km), M(y.rev), M(y.cost), M(y.toll), M(y.fines), M(y.rev - y.cost - y.own)];
+            return [App.veh(+k).name + " (" + App.veh(+k).code + ")", String(y.outs), String(y.n), C.int(y.km), M(y.liters), M(y.cost), M(y.maint), M(y.own), M(y.rev), M(y.rev - y.cost - y.own - y.maint)]; })
+            .sort(function (p1, p2) { return p1[0] < p2[0] ? -1 : 1; });
+          if (t === "drivers") return { title: "تقرير حسب السواقين", head: ["السواق", "أوامر التشغيل", "الأوردرات", "كم", "الإيراد", "تكلفة التشغيل", "الكارتة", "المخالفات", "الربح"],
+            rows: rows3, foot: ["الإجمالي", String(T3.outs), String(T3.n), C.int(T3.km), M(T3.rev), M(T3.cost), M(T3.toll), M(T3.fines), M(T3.rev - T3.cost - T3.own)] };
+          return { title: "تقرير حسب العربيات", head: ["العربية", "أوامر التشغيل", "الأوردرات", "كم", "لترات (محسوبة)", "تكلفة التشغيل", "زيت وصيانة", "كارتة ومخالفات علينا", "الإيراد", "الربح"],
+            rows: rows3, foot: ["الإجمالي", String(T3.outs), String(T3.n), C.int(T3.km), M(T3.liters), M(T3.cost), M(T3.maint), M(T3.own), M(T3.rev), M(T3.rev - T3.cost - T3.own - T3.maint)] };
+        });
+      }
+      throw new Error("تقرير غير معروف");
+    });
+  };
+  App.reportTable = function (d) {
+    return el("table", { "class": "doc lines small" }, [el("thead", null, [el("tr", null, d.head.map(function (h) { return el("th", null, [h]); }))]),
+      el("tbody", null, d.rows.length ? d.rows.map(function (rw) { return el("tr", null, rw.map(function (c, i) { return App.td(c, i > 0 && /^[\d,.\-]+$/.test(String(c)) ? "n" : ""); })); })
+        : [el("tr", null, [el("td", { colspan: d.head.length }, ["لا توجد بيانات في الفترة دي."])])]),
+      el("tfoot", null, [el("tr", null, d.foot.map(function (c) { return el("td", null, [c]); }))])]);
+  };
   R.reports = function (p, q) {
-    var month = q.month || C.month(), a = App.api;
-    return Promise.all([a.list("vehicle_events", { gte: { ev_date: month + "-01" } }), a.list("outings", { gte: { out_date: month + "-01" } }),
-      a.list("orders", { gte: { order_date: C.addDays(month + "-01", -5) } })]).then(function (r) {
-      var T = { km: 0, rev: 0, cost: 0 };
-      var rows = App.cache.vehicles.map(function (v) { var s = App.vehicleMonth(v, month, r[0].filter(function (e) { return e.vehicle_id === v.id; }), r[1], r[2]);
-        T.km += s.km; T.rev += s.rev; T.cost += s.cost;
-        return el("tr", null, [el("td", null, [App.link("#vehicle/" + v.id + "?month=" + month, v.name)]), App.td(String(s.trips), "n"), App.td(C.int(s.km), "n"), App.td(C.money(s.fuel), "n"),
-          App.td(C.money(s.oil + s.maint), "n"), App.td(C.money(s.toll + s.fines), "n"), App.td(C.money(s.rev), "n"), App.td(C.money(s.cost), "n"),
-          App.td(C.money(s.profit), "n " + (s.profit < 0 ? "neg" : "")), App.td(C.money(s.cpk), "n")]); });
-      var mf = el("form", { "class": "filters" }, [el("label", null, ["الشهر ", el("input", { type: "month", name: "m", value: month })]), el("button", { type: "submit" }, ["عرض"])]);
-      mf.addEventListener("submit", function (e) { e.preventDefault(); App.go("reports?month=" + mf.elements.m.value); });
+    var t = q.t || "customers", from = q.from || (C.month() + "-01"), to = q.to || C.today(), method = q.m || "";
+    if (!REP_T.some(function (x) { return x[0] === t; })) t = "customers";
+    var qs = function (tt) { return "reports?t=" + tt + "&from=" + from + "&to=" + to + (method ? "&m=" + method : ""); };
+    return App.reportData(t, from, to, method).then(function (d) {
+      var tabs = el("nav", { "class": "tabs", "aria-label": "نوع التقرير" }, REP_T.map(function (x) { return App.link("#" + qs(x[0]), x[1], "tab" + (x[0] === t ? " cur" : "")); }));
+      var ff = el("form", { "class": "filters" }, [el("label", null, ["من ", el("input", { type: "date", name: "f", value: from })]), el("label", null, ["إلى ", el("input", { type: "date", name: "t", value: to })]),
+        t === "collections" ? el("label", null, ["طريقة الدفع ", el("select", { name: "m" }, PAYF.map(function (x) { var op = el("option", { value: x[0] }, [x[1]]); if (x[0] === method) op.selected = true; return op; }))]) : null,
+        el("button", { type: "submit" }, ["عرض"])]);
+      ff.addEventListener("submit", function (e) { e.preventDefault(); App.go("reports?t=" + t + "&from=" + ff.elements.f.value + "&to=" + ff.elements.t.value + (ff.elements.m && ff.elements.m.value ? "&m=" + ff.elements.m.value : "")); });
+      var printQ = "#print/report?t=" + t + "&from=" + from + "&to=" + to + (method ? "&m=" + method : "");
       var cs = el("form", { "class": "filters" }, [el("select", { name: "c", "aria-label": "العميل" }, [el("option", { value: "" }, ["— اختر العميل —"])].concat(App.cache.customers.map(function (c) { return el("option", { value: c.id }, [c.name]); }))),
-        el("label", null, ["من ", el("input", { type: "date", name: "f", value: month + "-01" })]), el("label", null, ["إلى ", el("input", { type: "date", name: "t", value: C.today() })]),
-        el("button", { type: "submit", name: "k", value: "statement" }, ["كشف حساب"]), el("button", { type: "button", on: { click: function () { if (cs.elements.c.value) App.go("print/custreport/" + cs.elements.c.value + "?from=" + cs.elements.f.value + "&to=" + cs.elements.t.value); } } }, ["التقرير المفصل"])]);
-      cs.addEventListener("submit", function (e) { e.preventDefault(); if (cs.elements.c.value) App.go("print/statement/" + cs.elements.c.value + "?from=" + cs.elements.f.value + "&to=" + cs.elements.t.value); });
-      App.page("التقارير", [App.link("#print/vehicles?month=" + month, "طباعة تقرير العربيات", "btn")], [
-        App.panel("كشف حساب وتقرير مفصل لعميل", [cs]), mf,
-        App.panel("حساب كل عربية لشهر " + month, [App.table(["العربية", "الطلعات", "كم", "السولار", "زيت وصيانة", "كارتة ومخالفات", "الإيراد", "التكلفة", "الربح", "تكلفة الكيلو"], rows,
-          el("tr", null, [el("td", { colspan: 2 }, ["الإجمالي"]), App.td(C.int(T.km), "n"), el("td", { colspan: 3 }), App.td(C.money(T.rev), "n"), App.td(C.money(T.cost), "n"), App.td(C.money(T.rev - T.cost), "n"), el("td")]))]),
-        App.panel("الشيكات", [App.link("#cheques", "قايمة الشيكات اللي لسه ما اتحصلتش")])]);
+        el("button", { type: "submit" }, ["كشف حساب"]), el("button", { type: "button", on: { click: function () { if (cs.elements.c.value) App.go("print/custreport/" + cs.elements.c.value + "?from=" + from + "&to=" + to); } } }, ["تقرير مفصل للعميل"])]);
+      cs.addEventListener("submit", function (e) { e.preventDefault(); if (cs.elements.c.value) App.go("print/statement/" + cs.elements.c.value + "?from=" + from + "&to=" + to); });
+      App.page("التقارير", [App.link(printQ, "طباعة التقرير", "btn"), App.link("#print/vehicles?month=" + from.slice(0, 7), "تقرير العربيات الشهري", "btn")], [
+        tabs, ff, App.panel(d.title + " — من " + from + " إلى " + to, [App.reportTable(d), d.note ? el("p", { "class": "small" }, [d.note]) : null]),
+        App.panel("كشف حساب عميل (نفس الفترة)", [cs])]);
     });
   };
 
@@ -389,39 +480,77 @@
     });
   };
   // مصفوفة الصلاحيات: الأدمن بس يعدّلها، والتعديل بيتطبق في قاعدة البيانات نفسها
-  var PERM_T = [["orders", "الأوردرات"], ["outings", "الطلعات"], ["order_photos", "صور الأوردرات", "sid"], ["order_events", "سجل حالات الأوردر", "s"],
-    ["customers", "العملاء"], ["payments", "المدفوعات والشيكات"], ["payment_allocations", "توزيع المدفوعات على الأوردرات"],
-    ["vehicles", "العربيات"], ["vehicle_events", "سجل العربيات (سولار، زيت، عداد، صيانة)"], ["employees", "الموظفين"],
-    ["employee_salaries", "المرتب الأساسي"], ["employee_moves", "الخصومات والحوافز والعُهد"], ["payroll_periods", "كشوف المرتبات الشهرية"],
-    ["payroll_lines", "تفاصيل المرتبات"], ["audit_log", "سجل التعديلات", "s"], ["settings", "الإعدادات", "su"]];
-  var PERM_R = ["manager", "accountant", "maintenance", "service"], PERM_C = [["select", "عرض", "s"], ["insert", "إضافة", "i"], ["update", "تعديل", "u"], ["delete", "حذف", "d"]];
+  // الصلاحيات بالتابات الرئيسية: كل تابة مربوطة بجداولها، وعلامة المجموعة بتعلّم كل التابات اللي تحتها
+  var PERM_C = [["select", "عرض"], ["insert", "إضافة"], ["update", "تعديل"], ["delete", "حذف"]];
+  var PERM_G = [
+    ["التشغيل", [
+      ["الأوردرات", { select: ["orders", "order_photos", "order_events"], insert: ["orders", "order_photos"], update: ["orders"], "delete": ["orders", "order_photos"] }],
+      ["أوامر التشغيل ورسائل الواتساب", { select: ["outings"], insert: ["outings"], update: ["outings"], "delete": ["outings"] }]]],
+    ["العملاء والحسابات", [
+      ["العملاء", { select: ["customers"], insert: ["customers"], update: ["customers"], "delete": ["customers"] }],
+      ["المدفوعات والشيكات", { select: ["payments", "payment_allocations"], insert: ["payments", "payment_allocations"], update: ["payments", "payment_allocations"], "delete": ["payments", "payment_allocations"] }]]],
+    ["العربيات والموظفين", [
+      ["العربيات والصيانة", { select: ["vehicles", "vehicle_events"], insert: ["vehicles", "vehicle_events"], update: ["vehicles", "vehicle_events"], "delete": ["vehicles", "vehicle_events"] }],
+      ["الموظفين والعُهد", { select: ["employees", "employee_moves"], insert: ["employees", "employee_moves"], update: ["employees", "employee_moves"], "delete": ["employees", "employee_moves"] }],
+      ["المرتبات", { select: ["employee_salaries", "payroll_periods", "payroll_lines"], insert: ["employee_salaries", "payroll_periods", "payroll_lines"], update: ["employee_salaries", "payroll_periods", "payroll_lines"], "delete": ["payroll_periods", "payroll_lines"] }]]],
+    ["الإدارة", [
+      ["سجل التعديلات", { select: ["audit_log"] }],
+      ["الإعدادات", { select: ["settings"], update: ["settings"] }]]]];
+  var PERM_R = ["manager", "accountant", "maintenance", "service"];
+  var TBL_AR = { orders: "الأوردرات", order_photos: "صور الأوردرات", order_events: "سجل حالات الأوردر", outings: "أوامر التشغيل", customers: "العملاء",
+    payments: "المدفوعات (السندات والشيكات)", payment_allocations: "توزيع المدفوعات على الأوردرات", vehicles: "العربيات", vehicle_events: "سجل العربيات (سولار، زيت، عداد، صيانة)",
+    employees: "الموظفين", employee_moves: "الخصومات والحوافز والعُهد", employee_salaries: "المرتب الأساسي", payroll_periods: "كشوف المرتبات الشهرية",
+    payroll_lines: "تفاصيل المرتبات", audit_log: "سجل التعديلات", settings: "الإعدادات" };
   R.perms = function (p, q) {
     if (App.realRole !== "admin") throw new Error("مصفوفة الصلاحيات للأدمن فقط");
     var sel = (q && q.role) || "";
     return App.api.list("role_perms").then(function (rows) {
-      var have = {}; rows.forEach(function (r) { have[r.role + ":" + r.tbl + ":" + r.cmd] = true; });
-      var roleSel = el("select", { on: { change: function () { App.go("perms?role=" + this.value); } } },
+      var role = PERM_R.indexOf(sel) >= 0 ? sel : "accountant";
+      var have = {}; rows.forEach(function (r) { if (r.role === role) have[r.tbl + ":" + r.cmd] = true; });
+      var roleSel = el("select", { "aria-label": "الصلاحية", on: { change: function () { App.go("perms?role=" + this.value); } } },
         PERM_R.map(function (r) { return el("option", { value: r }, [App.ROLES[r]]); }));
-      var role = PERM_R.indexOf(sel) >= 0 ? sel : "accountant"; roleSel.value = role;
-      var toggle = function (t, c, on, box) {
-        box.disabled = true;
-        var pr = on ? App.api.insert("role_perms", { role: role, tbl: t, cmd: c }) : App.api.remove("role_perms", { role: role, tbl: t, cmd: c });
-        pr.then(function () { C.toast("تم حفظ الصلاحية"); }, function (e) { box.checked = !on; C.toast(C.errMsg(e), "err"); }).then(function () { box.disabled = false; });
+      roleSel.value = role;
+      var boxes = []; // كل علامة ومعاها الجداول بتاعتها
+      var keysOf = function (map, c) { return (map[c] || []).map(function (t) { return t + ":" + c; }); };
+      var stateOf = function (keys) { var n = keys.filter(function (k) { return have[k]; }).length; return n === 0 ? 0 : n === keys.length ? 2 : 1; };
+      var paint = function () { boxes.forEach(function (b) { var st = stateOf(b.keys); b.box.checked = st === 2; b.box.indeterminate = st === 1; }); };
+      var apply = function (keys, on, box) {
+        var todo = keys.filter(function (k) { return !!have[k] !== on; });
+        if (!todo.length) return paint();
+        boxes.forEach(function (b) { b.box.disabled = true; });
+        todo.reduce(function (pr, k) { var t = k.split(":"); return pr.then(function () {
+          return (on ? App.api.insert("role_perms", { role: role, tbl: t[0], cmd: t[1] }) : App.api.remove("role_perms", { role: role, tbl: t[0], cmd: t[1] })).then(function () { have[k] = on; }); }); }, Promise.resolve())
+          .then(function () { C.toast("تم حفظ الصلاحية"); }, function (e) { C.toast(C.errMsg(e), "err"); })
+          .then(function () { boxes.forEach(function (b) { b.box.disabled = false; }); paint(); });
       };
-      var body = PERM_T.map(function (t) {
-        var only = t[2] ? t[2].replace(/ /g, "") : "siud";
-        return el("tr", null, [App.td(t[1])].concat(PERM_C.map(function (c) {
-          if (only.indexOf(c[2]) < 0) return App.td("—");
-          var box = el("input", { type: "checkbox", "aria-label": t[1] + " - " + c[1] });
-          box.checked = !!have[role + ":" + t[0] + ":" + c[0]];
-          box.addEventListener("change", function () { toggle(t[0], c[0], box.checked, box); });
-          return el("td", { "class": "c" }, [box]);
-        })));
+      var mkBox = function (keys, label) {
+        if (!keys.length) return App.td("—");
+        var box = el("input", { type: "checkbox", "aria-label": label });
+        boxes.push({ box: box, keys: keys });
+        box.addEventListener("change", function () { apply(keys, box.checked, box); });
+        return el("td", { "class": "c" }, [box]);
+      };
+      var body = [];
+      PERM_G.forEach(function (g) {
+        var gKeys = function (c) { return g[1].reduce(function (acc, t) { return acc.concat(keysOf(t[1], c)); }, []); };
+        body.push(el("tr", { "class": "permgroup" }, [el("th", { scope: "row" }, [g[0] + " (كل التابات)"])].concat(PERM_C.map(function (c) { return mkBox(gKeys(c[0]), g[0] + " كلها - " + c[1]); }))));
+        g[1].forEach(function (t) {
+          var det = el("tr", { "class": "permdetail hidden" }, [el("td", { colspan: 5 }, [App.table(["البيانات اللي بتتأثر", "عرض", "إضافة", "تعديل", "حذف"],
+            Object.keys(t[1].select ? (function () { var u = {}; PERM_C.forEach(function (c) { (t[1][c[0]] || []).forEach(function (x) { u[x] = 1; }); }); return u; })() : {}).map(function (tb) {
+              return el("tr", null, [App.td(TBL_AR[tb] || tb)].concat(PERM_C.map(function (c) { return (t[1][c[0]] || []).indexOf(tb) >= 0 ? mkBox([tb + ":" + c[0]], (TBL_AR[tb] || tb) + " - " + c[1]) : App.td("—"); })));
+            }))])]);
+          var more = el("button", { type: "button", "class": "linkbtn small", "aria-expanded": "false", on: { click: function () {
+            var open = det.classList.toggle("hidden") === false; this.setAttribute("aria-expanded", open ? "true" : "false"); this.textContent = open ? "إخفاء التفاصيل" : "التفاصيل"; } } }, ["التفاصيل"]);
+          body.push(el("tr", null, [el("td", null, [t[0], " ", more])].concat(PERM_C.map(function (c) { return mkBox(keysOf(t[1], c[0]), t[0] + " - " + c[1]); }))));
+          body.push(det);
+        });
       });
+      paint();
       App.page("مصفوفة الصلاحيات", [], [
         el("div", { "class": "filters" }, [el("label", null, ["الصلاحية: ", roleSel])]),
-        App.table(["الشاشة / البيانات"].concat(PERM_C.map(function (c) { return c[1]; })), body),
+        App.table(["التابة", "عرض", "إضافة", "تعديل", "حذف"], body),
         App.panel("قواعد ثابتة (مابتتغيرش من هنا)", [el("ul", null, [
+          el("li", null, ["لوحة التحكم مفتوحة للكل، والتقارير بتظهر لأي صلاحية عندها «عرض» المدفوعات."]),
           el("li", null, ["اعتماد المرتبات أو رفضها، وإلغاء الأوردر أو إعادة فتحه: للأدمن والمالك/المدير."]),
           el("li", null, ["الحالة مابتتغيرش من غير صورتها، والأوردر مابيتقفلش من غير سداد كامل وصور الكارتة والمخالفات."]),
           el("li", null, ["إدارة المستخدمين: الأدمن والمالك/المدير، ومحدش غير الأدمن يلمس حساب الأدمن."]),
@@ -430,7 +559,7 @@
   };
   R.audit = function () {
     if (!App.perm("audit_log", "select")) throw new Error("ليس لديك صلاحية سجل التعديلات");
-    var T = { orders: "أوردر", outings: "طلعة", payments: "دفعة", payment_allocations: "توزيع دفعة", customers: "عميل", vehicles: "عربية", vehicle_events: "سجل عربية",
+    var T = { orders: "أوردر", outings: "أمر تشغيل", payments: "دفعة", payment_allocations: "توزيع دفعة", customers: "عميل", vehicles: "عربية", vehicle_events: "سجل عربية",
       employees: "موظف", employee_salaries: "مرتب", employee_moves: "خصم/حافز/عهدة", payroll_periods: "مرتبات شهر", payroll_lines: "سطر مرتب", order_photos: "صورة", profiles: "مستخدم", settings: "إعدادات" };
     var A = { INSERT: "إضافة", UPDATE: "تعديل", DELETE: "حذف" };
     return App.api.list("audit_log", { order: "id", desc: true, limit: 300 }).then(function (list) {
@@ -447,8 +576,14 @@
     var f = C.form([{ name: "company_name", label: "اسم الشركة", req: true, maxlength: 80 }, { name: "company_phone", label: "تليفون الشركة", maxlength: 40 },
       { name: "company_address", label: "عنوان الشركة", maxlength: 200 }, { name: "tax_reg_no", label: "رقم التسجيل الضريبي", maxlength: 20 },
       { name: "fuel_price", label: "سعر لتر السولار", type: "number", min: 1, max: 500 }, { name: "license_alert_days", label: "تنبيه الترخيص قبلها بكام يوم", type: "number", min: 1, max: 90, step: 1 },
-      { name: "cheque_alert_days", label: "تنبيه الشيك قبل ميعاده بكام يوم", type: "number", min: 1, max: 30, step: 1 }], s, function (d) {
-      return Object.keys(d).reduce(function (pr, k) { return pr.then(function () { return App.api.update("settings", { key: k }, { value: d[k] === null ? "" : String(d[k]) }); }); }, Promise.resolve())
+      { name: "cheque_alert_days", label: "تنبيه الشيك قبل ميعاده بكام يوم", type: "number", min: 1, max: 30, step: 1 },
+      { type: "section", label: "تكلفة أمر التشغيل" },
+      { name: "kml_jumbo", label: "الجامبو: كام كيلو لكل لتر سولار", type: "number", min: 0.5, max: 50, step: 0.1, value: 6 },
+      { name: "kml_dababa", label: "الدبابة: كام كيلو لكل لتر سولار", type: "number", min: 0.5, max: 50, step: 0.1, value: 10 },
+      { name: "kml_other", label: "باقي العربيات: كام كيلو لكل لتر", type: "number", min: 0.5, max: 50, step: 0.1, value: 6 },
+      { name: "cost_multiplier", label: "معامل التكلفة (تكلفة السولار × المعامل)", type: "number", min: 1, max: 20, step: 0.1, value: 4 }], s, function (d) {
+      return Object.keys(d).reduce(function (pr, k) { return pr.then(function () { var val = { value: d[k] === null ? "" : String(d[k]) };
+        return s[k] === undefined ? App.api.insert("settings", { key: k, value: val.value }) : App.api.update("settings", { key: k }, val); }); }, Promise.resolve())
         .then(function () { App.dirty = false; C.toast("تم حفظ الإعدادات"); return App.loadCache(); });
     }, "حفظ الإعدادات");
     var backup = App.btn("تنزيل نسخة احتياطية كاملة (ملف)", function () { App.exportBackup(); }, "primary");
@@ -473,7 +608,8 @@
   // المطبوعات (ورق الشركة الرسمي - تصميم مؤقت)
   // ======================================================================
   App.sheet = function (title, kids, opts) {
-    var s = App.cache.settings, m = C.clear(document.getElementById("main"));
+    var mm = document.getElementById("main"); if (!mm) return;
+    var s = App.cache.settings, m = C.clear(mm);
     m.appendChild(el("div", { "class": "printbar noprint" }, [App.btn("طباعة", function () { W.print(); }, "primary"), " ", App.btn("رجوع", function () { history.back(); })]));
     var head = el("header", { "class": "letterhead" }, [el("div", { "class": "lh-brand" }, [el("img", { "class": "lh-logo", src: (window.SH_BRAND || {}).logo || "", alt: "United Transport" }), el("div", null, [
       el("div", { "class": "doc-co" }, [s.company_name || "المتحدة SH للنقل"]), el("div", { "class": "muted small" }, [[s.company_address, s.company_phone].filter(Boolean).join(" — ") || "نقل بضائع — جامبو ودبابات"]),
@@ -501,7 +637,7 @@
           .concat(dS.map(function (x) { return loc("مكان التسليم " + x.seq, C.mapUrl(x.map, x.address || x.place), [x.place, x.address, x.contact, x.phone].filter(Boolean).join(" — ")); })));
         if (kind === "order") {
           return App.sheet("تفاصيل رحلة", [el("div", { "class": stops.length ? "compact" : null }, [head, two, el("h3", null, ["الشحنة والحساب"]), el("div", { "class": "two" }, [cargo, dt([["السعر", C.money(o.price)], ["رسوم الانتظار", C.money(o.waiting_charge) + " (" + o.waiting_minutes + " دقيقة)"],
-            ["الكارتة / المخالفات", C.money(o.toll_amount) + " / " + C.money(o.fines_amount)], ["إجمالي الرحلة", C.money(+o.price + +o.waiting_charge)], ["طريقة الدفع", App.PAY[o.pay_method]], ["الحالة", o.status]])]), locs])]);
+            ["الكارتة / المخالفات", C.money(o.toll_amount) + " / " + C.money(o.fines_amount)], ["إجمالي الرحلة", C.money(App.due(o))], ["طريقة الدفع", App.PAY[o.pay_method]], ["الحالة", o.status]])]), locs])]);
         }
         var sign = function (rows) { return el("table", { "class": "doc" }, [el("tbody", null, rows.map(function (r) { return el("tr", null, [el("th", null, [r]), el("td", { "class": "tall" })]); }))]); };
         return App.sheet("إيصال استلام وتسليم شحنة", [el("div", { "class": stops.length ? "compact" : null }, [head, two, el("h3", null, ["بيانات الشحنة"]), cargo, locs,
@@ -514,7 +650,7 @@
       var x = r[0], os = r[1], st = r[2];
       var chain = function (o, k) { var first = k === "pickup" ? o.pickup_place : o.delivery_place;
         return [first].concat(st.filter(function (y) { return y.order_id === o.id && y.kind === k; }).sort(function (a2, b2) { return a2.seq - b2.seq; }).map(function (y) { return y.place; })).join(" ← "); };
-      return App.sheet("أمر طلعة " + x.code, [dt([["التاريخ", x.out_date], ["العربية", App.veh(x.vehicle_id).name + " (" + App.veh(x.vehicle_id).code + ")"], ["السواق", App.emp(x.driver_id).name], ["جمالون", x.with_crane ? "نعم" : "لا"]]),
+      return App.sheet("أمر تشغيل " + x.code, [dt([["التاريخ", x.out_date], ["العربية", App.veh(x.vehicle_id).name + " (" + App.veh(x.vehicle_id).code + ")"], ["السواق", App.emp(x.driver_id).name], ["جمالون", x.with_crane ? "نعم" : "لا"]]),
         el("table", { "class": "doc lines" }, [el("thead", null, [el("tr", null, ["م", "الأوردر", "العميل", "الاستلام", "التسليم", "البضاعة", "الدفع"].map(function (h) { return el("th", null, [h]); }))]),
           el("tbody", null, os.map(function (o) { return el("tr", null, [App.td(o.seq), App.td(o.order_no), App.td(App.cust(o.customer_id).name), App.td(chain(o, "pickup")), App.td(chain(o, "delivery")), App.td(o.cargo),
             App.td(App.PAY[o.pay_method] + (o.pay_method === "cash" ? " " + C.money(o.cash_to_collect || o.price) : ""))]); }))])]);
@@ -527,7 +663,7 @@
         var orders = r[0].filter(function (o) { return o.status !== "ملغي" && o.order_date >= from && o.order_date <= to; });
         if (kind === "custreport") {
           var T = { p: 0, w: 0, t: 0, f: 0, tot: 0 };
-          var rows = orders.map(function (o) { var x = om[o.outing_id] || {}, v = App.veh(x.vehicle_id), tot = +o.price + +o.waiting_charge;
+          var rows = orders.map(function (o) { var x = om[o.outing_id] || {}, v = App.veh(x.vehicle_id), tot = App.due(o);
             T.p += +o.price; T.w += +o.waiting_charge; T.t += +o.toll_amount; T.f += +o.fines_amount; T.tot += tot;
             return el("tr", null, [App.td(o.order_date), App.td(o.order_no + " / " + o.invoice_no), App.td(o.cargo), App.td(o.pickup_place + " ← " + o.delivery_place),
               App.td(v.name + " (" + v.kind + ")"), App.td(App.emp(x.driver_id).name), App.td(C.money(o.toll_amount)), App.td(C.money(o.fines_amount)), App.td(o.waiting_minutes + " د"), App.td(C.money(tot))]); });
@@ -536,9 +672,9 @@
               el("tbody", null, rows), el("tfoot", null, [el("tr", null, [el("td", { colspan: 6 }, ["الإجمالي"]), App.td(C.money(T.t)), App.td(C.money(T.f)), el("td"), App.td(C.money(T.tot))])])])], { wide: true });
         }
         var pays = r[2].filter(function (p2) { return p2.cheque_status !== "مرتد"; });
-        var before = r[0].filter(function (o) { return o.status !== "ملغي" && o.order_date < from; }).reduce(function (s, o) { return s + +o.price + +o.waiting_charge; }, 0)
+        var before = r[0].filter(function (o) { return o.status !== "ملغي" && o.order_date < from; }).reduce(function (s, o) { return s + App.due(o); }, 0)
           - pays.filter(function (p2) { return p2.pay_date < from; }).reduce(function (s, p2) { return s + +p2.amount; }, 0);
-        var moves = orders.map(function (o) { var x = om[o.outing_id] || {}; return { d: o.order_date, doc: o.order_no + " / " + o.invoice_no, desc: o.cargo + " — " + o.pickup_place + " ← " + o.delivery_place + " — " + App.veh(x.vehicle_id).name + " / " + App.emp(x.driver_id).name, dr: +o.price + +o.waiting_charge, cr: 0 }; })
+        var moves = orders.map(function (o) { var x = om[o.outing_id] || {}; return { d: o.order_date, doc: o.order_no + " / " + o.invoice_no, desc: o.cargo + " — " + o.pickup_place + " ← " + o.delivery_place + " — " + App.veh(x.vehicle_id).name + " / " + App.emp(x.driver_id).name, dr: App.due(o), cr: 0 }; })
           .concat(pays.filter(function (p2) { return p2.pay_date >= from && p2.pay_date <= to; }).map(function (p2) { return { d: p2.pay_date, doc: p2.code, desc: "دفعة " + App.PAY[p2.method] + (p2.method === "cheque" ? " رقم " + p2.cheque_no + " (" + p2.cheque_status + ")" : ""), dr: 0, cr: +p2.amount }; }))
           .sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
         var bal = before, TD = 0, TC = 0;
@@ -565,17 +701,20 @@
         el("table", { "class": "doc lines" }, [el("thead", null, [el("tr", null, ["التاريخ", "الشهر", "النوع", "المبلغ", "السبب", "رصيد العهدة"].map(function (h) { return el("th", null, [h]); }))]),
           el("tbody", null, r[0].map(function (m) { if (m.kind === "custody_out") custody += +m.amount; if (m.kind === "custody_settle") custody -= +m.amount;
             return el("tr", null, [App.td(m.mv_date), App.td(m.month), App.td(App.MOVE[m.kind]), App.td(C.money(m.amount)), App.td(m.reason), App.td(C.money(custody))]); }))]),
-        e.job === "سواق" ? el("h3", null, ["المشاوير اللي طلعها (" + r[1].length + ")"]) : null,
-        e.job === "سواق" ? el("table", { "class": "doc lines" }, [el("thead", null, [el("tr", null, ["الطلعة", "التاريخ", "العربية"].map(function (h) { return el("th", null, [h]); }))]),
+        e.job === "سواق" ? el("h3", null, ["أوامر التشغيل اللي طلعها (" + r[1].length + ")"]) : null,
+        e.job === "سواق" ? el("table", { "class": "doc lines" }, [el("thead", null, [el("tr", null, ["أمر التشغيل", "التاريخ", "العربية"].map(function (h) { return el("th", null, [h]); }))]),
           el("tbody", null, r[1].map(function (x) { return el("tr", null, [App.td(x.code), App.td(x.out_date), App.td(App.veh(x.vehicle_id).name)]); }))]) : null]);
     });
+    if (kind === "report") { var tt = q.t || "customers", fr = q.from || (C.month() + "-01"), to2 = q.to || C.today();
+      return App.reportData(tt, fr, to2, q.m || "").then(function (d) {
+        return App.sheet(d.title, [el("p", null, ["الفترة: من " + fr + " إلى " + to2]), App.reportTable(d), d.note ? el("p", { "class": "small" }, [d.note]) : null], { wide: true }); }); }
     if (kind === "cheques") return a.list("payments", { eq: { method: "cheque", cheque_status: "تحت التحصيل" }, order: "cheque_due" }).then(function (list) {
       return App.sheet("الشيكات تحت التحصيل", [el("table", { "class": "doc lines" }, [el("thead", null, [el("tr", null, ["العميل", "رقم الشيك", "البنك", "المبلغ", "تاريخ التحصيل"].map(function (h) { return el("th", null, [h]); }))]),
         el("tbody", null, list.map(function (x) { return el("tr", null, [App.td(App.cust(x.customer_id).name), App.td(x.cheque_no), App.td(x.cheque_bank), App.td(C.money(x.amount)), App.td(x.cheque_due)]); }))])]);
     });
     if (kind === "vehicles") { var month = q.month || C.month();
       return Promise.all([a.list("vehicle_events", { gte: { ev_date: month + "-01" } }), a.list("outings", { gte: { out_date: month + "-01" } }), a.list("orders", { gte: { order_date: C.addDays(month + "-01", -5) } })]).then(function (r) {
-        return App.sheet("تقرير العربيات — " + month, [el("table", { "class": "doc lines small" }, [el("thead", null, [el("tr", null, ["العربية", "الطلعات", "كم", "السولار", "زيت وصيانة", "كارتة ومخالفات", "الإيراد", "التكلفة", "الربح"].map(function (h) { return el("th", null, [h]); }))]),
+        return App.sheet("تقرير العربيات — " + month, [el("table", { "class": "doc lines small" }, [el("thead", null, [el("tr", null, ["العربية", "أوامر التشغيل", "كم", "السولار", "زيت وصيانة", "كارتة ومخالفات", "الإيراد", "التكلفة", "الربح"].map(function (h) { return el("th", null, [h]); }))]),
           el("tbody", null, App.cache.vehicles.map(function (v) { var s = App.vehicleMonth(v, month, r[0].filter(function (e) { return e.vehicle_id === v.id; }), r[1], r[2]);
             return el("tr", null, [App.td(v.name), App.td(s.trips), App.td(C.int(s.km)), App.td(C.money(s.fuel)), App.td(C.money(s.oil + s.maint)), App.td(C.money(s.toll + s.fines)), App.td(C.money(s.rev)), App.td(C.money(s.cost)), App.td(C.money(s.profit))]); }))])], { wide: true });
       }); }

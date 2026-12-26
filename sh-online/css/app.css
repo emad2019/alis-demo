@@ -270,3 +270,25 @@ button:disabled,.btn[disabled]{opacity:.45;cursor:not-allowed}
 .compact .locbox .muted{display:none}
 .compact .locbox{padding:.3rem}
 .compact td.tall{height:1.6rem}
+/* زرار العين جنب كلمة السر */
+.pwwrap{position:relative;display:flex;align-items:stretch}
+.pwwrap input{flex:1;padding-inline-end:2.6rem}
+.pweye{position:absolute;inset-inline-end:.25rem;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:.3rem;color:#555;cursor:pointer;line-height:0}
+.pweye:hover,.pweye[aria-pressed="true"]{color:#000}
+.pweye:focus-visible{outline:2px solid var(--focus);border-radius:3px}
+tr.permgroup th,tr.permgroup td{background:#FEF6D6}
+tr.permgroup th{text-align:start}
+tr.permdetail>td{background:#FAFAFA;padding:.5rem}
+/* تحديد المكان على الخريطة */
+.maptools{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.3rem}
+.mapbtn{font-size:.85rem}
+.maphint{font-size:.85rem;background:#FEF6D6;border:1px solid #F7C510;border-radius:3px;padding:.2rem .5rem}
+.mappick{min-width:min(720px,90vw)}
+.mapholder{height:min(60vh,420px);border:1px solid var(--line);border-radius:4px}
+.mapnote{margin:.2rem 0 .5rem}
+.mappin{background:#000;border:3px solid #F7C510;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+/* تابات التقارير */
+.tabs{display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:2px solid var(--line);margin-bottom:.75rem}
+.tabs a.tab{padding:.45rem .85rem;text-decoration:none;color:#333;border:1px solid transparent;border-bottom:0;border-radius:4px 4px 0 0;margin-bottom:-2px}
+.tabs a.tab.cur{background:#fff;border-color:var(--line);border-bottom:2px solid #fff;border-top:3px solid var(--accent);font-weight:700;color:#000}
+.tabs a.tab:hover{background:#FEF6D6}

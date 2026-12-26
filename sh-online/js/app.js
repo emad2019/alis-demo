@@ -41,18 +41,19 @@
   App.link = function (href, text, cls) { return el("a", { href: href, "class": cls || null }, [text]); };
   App.btn = function (text, fn, cls) { return el("button", { type: "button", "class": cls || "", on: { click: fn } }, [text]); };
   App.page = function (title, actions, kids) {
-    var m = C.clear(document.getElementById("main"));
+    var mm = document.getElementById("main"); if (!mm) return; // الشاشة اتقفلت (خروج) قبل ما البيانات توصل
+    var m = C.clear(mm);
     m.appendChild(el("div", { "class": "titlebar" }, [el("h1", null, [title]), el("div", { "class": "actions" }, actions || [])]));
     (kids || []).forEach(function (k) { if (k) m.appendChild(k); });
     return m;
   };
-  App.loading = function () { C.clear(document.getElementById("main")).appendChild(el("p", { "class": "empty" }, ["جاري التحميل..."])); };
+  App.loading = function () { if (!document.getElementById("main")) return; C.clear(document.getElementById("main")).appendChild(el("p", { "class": "empty" }, ["جاري التحميل..."])); };
   App.opts = function (list, label) { return list.map(function (x) { return [x.id, label ? label(x) : x.name]; }); };
 
   // ---------- القائمة ----------
   var ALLR = ["manager", "accountant", "maintenance", "service"], MAS = ["manager", "accountant", "service"], MA = ["manager", "accountant"];
   var NAV = [["dash", "لوحة التحكم", ALLR], ["التشغيل", null, ALLR], ["orders", "الأوردرات", ALLR], ["new-order", "أوردر جديد", ["manager", "service"]],
-    ["outings", "الطلعات ورسائل الواتساب", ALLR], ["العملاء والحسابات", null, ALLR], ["customers", "العملاء", ALLR],
+    ["outings", "أوامر التشغيل ورسائل الواتساب", ALLR], ["العملاء والحسابات", null, ALLR], ["customers", "العملاء", ALLR],
     ["payments", "المدفوعات", MAS], ["cheques", "الشيكات تحت التحصيل", MA], ["العربيات والموظفين", null, ALLR],
     ["vehicles", "العربيات والصيانة", ALLR], ["employees", "الموظفين", ALLR], ["payroll", "المرتبات", MA],
     ["reports", "التقارير", MA], ["الإدارة", null, ["manager"]], ["users", "المستخدمين والصلاحيات", ["manager"]], ["perms", "مصفوفة الصلاحيات", ["manager"]],
@@ -110,6 +111,31 @@
   var refreshTimer = null;
   // نسخة الأدمن: من جهاز الإدارة (النسخة المستقلة) أو من اختصار الأدمن على سطح المكتب (اللينك + ?admin)
   try { if (/[?&]admin(=|&|$)/.test(location.search)) W.SH_ADMIN_COPY = true; } catch (e) {}
+  // المستحق على العميل: السعر + الانتظار + الكارتة/المخالفات لو «على العميل»
+  App.due = function (o) { return +o.price + +(o.waiting_charge || 0) + (o.toll_on_customer ? +(o.toll_amount || 0) : 0) + (o.fines_on_customer ? +(o.fines_amount || 0) : 0); };
+  // مصروفات علينا (داخل التكلفة)
+  App.ownExp = function (o) { return (o.toll_on_customer ? 0 : +(o.toll_amount || 0)) + (o.fines_on_customer ? 0 : +(o.fines_amount || 0)); };
+  // الوقت بصباحًا/مساءً
+  App.timeAr = function (iso) {
+    if (!iso) return ""; var d = new Date(iso); if (isNaN(d)) return "";
+    var h = d.getHours(), m = d.getMinutes(), pm = h >= 12, h12 = h % 12 || 12;
+    return h12 + ":" + (m < 10 ? "0" : "") + m + " " + (pm ? "مساءً" : "صباحًا");
+  };
+  App.dateTimeAr = function (iso) { if (!iso) return ""; var d = new Date(iso); if (isNaN(d)) return "";
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " الساعة " + App.timeAr(iso); };
+  // تكلفة أمر التشغيل = (الكيلومترات ÷ استهلاك العربية) × سعر لتر السولار × المعامل
+  App.outingCost = function (x) {
+    var st = (App.cache && App.cache.settings) || {}, v = App.veh(x.vehicle_id) || {};
+    var num = function (k, d) { var n = parseFloat(st[k]); return isFinite(n) && n > 0 ? n : d; };
+    var km = null, src = "";
+    if (x.odo_start != null && x.odo_end != null && +x.odo_end >= +x.odo_start && +x.odo_end > 0) { km = +x.odo_end - +x.odo_start; src = "من العداد"; }
+    else if (x.trip_km != null && x.trip_km !== "") { km = +x.trip_km; src = "مكتوبة"; }
+    var kml = v.kind === "جامبو" ? num("kml_jumbo", 6) : v.kind === "دبابة" ? num("kml_dababa", 10) : num("kml_other", 6);
+    var price = num("fuel_price", 22.5), mult = num("cost_multiplier", 4);
+    var liters = km ? km / kml : 0, fuel = liters * price;
+    return { km: km || 0, src: src, kml: kml, liters: liters, price: price, fuel: fuel, mult: mult, cost: fuel * mult };
+  };
   // التوضيحات والشرح بتظهر للأدمن بس
   App.hint = function (kids, cls) { return App.realRole === "admin" ? el("p", { "class": "muted " + (cls || "") }, kids) : null; };
   App.reloadPerms = function () {
@@ -331,7 +357,7 @@
     return App.table(["رقم الأوردر", "الفاتورة", "التاريخ", "العميل", "من ← إلى", "العربية / السواق", "الحالة", "السعر"], rows.map(function (o) {
       return el("tr", null, [el("td", null, [App.link("#order/" + o.id, o.order_no, "code")]), App.td(o.invoice_no, "code"), App.td(o.order_date, "n"),
         App.td(App.cust(o.customer_id).name), App.td(o.pickup_place + " ← " + o.delivery_place),
-        App.td(o._veh ? o._veh : "—"), el("td", null, [App.badge(o.status)]), App.td(C.money(+o.price + +o.waiting_charge), "n")]);
+        App.td(o._veh ? o._veh : "—"), el("td", null, [App.badge(o.status)]), App.td(C.money(App.due(o)), "n")]);
     }));
   };
 
@@ -378,37 +404,39 @@
     return App.api.list("outings", { gte: { out_date: C.addDays(C.today(), -3) }, order: "id", desc: true }).then(function (outs) {
       return App.api.list("orders", { in: { outing_id: outs.map(function (x) { return x.id; }).concat([0]) } }).then(function (ords) {
         var openOuts = outs.filter(function (x) { return ords.some(function (o) { return o.outing_id === x.id && o.status === "لسه مطلعش"; }); });
-        var outOpts = [["new", "طلعة جديدة"], ["multi", "طلعة متعددة (أكتر من مكان استلام أو تسليم)"]].concat(openOuts.map(function (x) {
+        var outOpts = [["new", "أمر تشغيل جديد"], ["multi", "أمر تشغيل متعدد (أكتر من مكان استلام أو تسليم)"]].concat(openOuts.map(function (x) {
           var n = ords.filter(function (o) { return o.outing_id === x.id; }).length;
-          return [x.id, "إضافة لطلعة مفتوحة: " + x.code + " — " + App.veh(x.vehicle_id).name + " / " + App.emp(x.driver_id).name + " (" + n + " أوردر)"]; }));
+          return [x.id, "إضافة لأمر تشغيل مفتوح: " + x.code + " — " + App.veh(x.vehicle_id).name + " / " + App.emp(x.driver_id).name + " (" + n + " أوردر)"]; }));
         var pEd = App.stopsEditor("pickup", []), dEd = App.stopsEditor("delivery", []);
         var fields = [
-          { type: "section", label: "العميل والطلعة" },
+          { type: "section", label: "العميل وأمر التشغيل" },
           { name: "customer_id", label: "العميل", type: "select", req: true, num: true, opts: App.opts(App.cache.customers.filter(function (c) { return c.active !== false; }), function (c) { return c.name + " (" + c.code + ")"; }) },
           { name: "order_date", label: "تاريخ الأوردر", type: "date", req: true, value: C.today() },
-          { name: "outing", label: "الطلعة", type: "select", req: true, opts: outOpts, value: q.outing || "new", help: "لو السواق هيحمّل لأكتر من شركة في نفس الطلعة، اختار الطلعة المفتوحة وحدد ترتيب التسليم." },
-          { name: "seq", label: "ترتيب التسليم في الطلعة", type: "number", min: 1, max: 20, step: 1, value: 1 },
+          { name: "outing", label: "أمر التشغيل", type: "select", req: true, opts: outOpts, value: q.outing || "new", help: "لو السواق هيحمّل لأكتر من شركة في نفس أمر التشغيل، اختار أمر التشغيل المفتوح وحدد ترتيب التسليم." },
+          { name: "seq", label: "ترتيب التسليم في أمر التشغيل", type: "number", min: 1, max: 20, step: 1, value: 1 },
           { name: "vehicle_id", label: "العربية", type: "select", num: true, opts: App.opts(App.cache.vehicles.filter(function (v) { return v.status !== "متوقفة"; }), function (v) { return v.name + " (" + v.code + ")" + (v.has_crane ? " — بجمالون" : ""); }) },
           { name: "driver_id", label: "السواق", type: "select", num: true, opts: App.opts(App.drivers()) },
           { name: "with_crane", label: "العربية طالعة بجمالون", type: "check" },
           { type: "section", label: "التحميل (الاستلام)" },
           { name: "pickup_place", label: "مكان التحميل (اسم الشركة أو المكان)", req: true, maxlength: 120 },
           { name: "pickup_address", label: "العنوان", maxlength: 200 },
-          { name: "pickup_map", label: "لوكيشن جوجل ماب", isMap: true, maxlength: 300, dir: "ltr", placeholder: "الصق لينك الموقع أو الإحداثيات" },
+          { name: "pickup_map", label: "لوكيشن جوجل ماب", isMap: true, addrFrom: "pickup_address", placeFrom: "pickup_place", maxlength: 300, dir: "ltr", placeholder: "الصق لينك الموقع أو الإحداثيات" },
           { name: "pickup_contact", label: "اسم اللي هيسلّم السواق", maxlength: 80 },
           { name: "pickup_phone", label: "رقمه", type: "tel" },
           { name: "pickup_time", label: "وقت التواجد للاستلام", type: "datetime-local" },
           { type: "section", label: "التسليم" },
           { name: "delivery_place", label: "مكان التسليم (اسم الشركة أو المكان)", req: true, maxlength: 120 },
           { name: "delivery_address", label: "العنوان", maxlength: 200 },
-          { name: "delivery_map", label: "لوكيشن جوجل ماب", isMap: true, maxlength: 300, dir: "ltr", placeholder: "الصق لينك الموقع أو الإحداثيات" },
+          { name: "delivery_map", label: "لوكيشن جوجل ماب", isMap: true, addrFrom: "delivery_address", placeFrom: "delivery_place", maxlength: 300, dir: "ltr", placeholder: "الصق لينك الموقع أو الإحداثيات" },
           { name: "receiver_name", label: "اسم المستلم", maxlength: 80 },
           { name: "receiver_phone", label: "رقم المستلم", type: "tel" },
+          { name: "delivery_time", label: "وقت التسليم المطلوب", type: "datetime-local" },
           { type: "section", label: "الشحنة والسعر والدفع" },
           { name: "cargo", label: "نوع البضاعة", req: true, maxlength: 120, placeholder: "مثلًا: زجاج" },
           { name: "vehicle_type", label: "نوع العربية المطلوبة", type: "select", opts: [["جامبو", "جامبو"], ["دبابة", "دبابة"], ["نقل", "نقل"], ["أخرى", "أخرى"]] },
           { name: "needs_crane", label: "الشحنة محتاجة جمالون", type: "check" },
           { name: "price", label: "السعر (جنيه)", type: "number", req: true, min: 0, max: 10000000 },
+          { name: "waiting_charge", label: "رسوم الانتظار على العميل (جنيه)", type: "number", min: 0, max: 1000000 },
           { name: "pay_method", label: "طريقة الدفع", type: "select", req: true, opts: [["cash", "كاش (السواق يحصّل)"], ["instapay", "إنستاباي"], ["wallet", "محفظة إلكترونية"], ["cheque", "شيك (يوصل للسواق مدفوع)"]] },
           { name: "cash_to_collect", label: "المبلغ اللي السواق يحصّله (للكاش)", type: "number", min: 0, max: 10000000 },
           { name: "notes", label: "ملاحظات", type: "textarea", maxlength: 1000, wide: true }
@@ -419,12 +447,14 @@
           eds.forEach(function (ed) { ed.read(); }); // يتأكد من الأماكن الإضافية قبل الحفظ
           var outingP;
           if (d.outing === "new" || multi) {
-            if (!d.vehicle_id || !d.driver_id) throw new Error("اختار العربية والسواق للطلعة الجديدة");
+            if (!d.vehicle_id || !d.driver_id) throw new Error("اختار العربية والسواق لأمر التشغيل الجديد");
             outingP = App.api.insert("outings", { out_date: d.order_date, vehicle_id: d.vehicle_id, driver_id: d.driver_id, with_crane: d.with_crane });
           } else outingP = Promise.resolve({ id: +d.outing });
           return outingP.then(function (out) {
             var o = {}; ["customer_id", "order_date", "seq", "pickup_place", "pickup_address", "pickup_map", "pickup_contact", "pickup_phone", "delivery_place",
-              "delivery_address", "delivery_map", "receiver_name", "receiver_phone", "cargo", "vehicle_type", "needs_crane", "price", "pay_method", "cash_to_collect", "notes"].forEach(function (k) { o[k] = d[k]; });
+              "delivery_address", "delivery_map", "receiver_name", "receiver_phone", "cargo", "vehicle_type", "needs_crane", "price", "waiting_charge", "pay_method", "cash_to_collect", "notes"].forEach(function (k) { o[k] = d[k]; });
+            if (o.waiting_charge === null) o.waiting_charge = 0;
+            o.delivery_time = d.delivery_time ? new Date(d.delivery_time).toISOString() : null;
             o.outing_id = out.id; o.seq = d.seq || 1;
             o.pickup_time = d.pickup_time ? new Date(d.pickup_time).toISOString() : null;
             return App.api.insert("orders", o).then(function (row) {
@@ -434,7 +464,7 @@
         }, "حفظ الأوردر");
         var sel = f.elements.outing, custSel = f.elements.customer_id;
         f.elements.pickup_time.closest(".field").after(pEd.node);
-        f.elements.receiver_phone.closest(".field").after(dEd.node);
+        f.elements.delivery_time.closest(".field").after(dEd.node);
         var toggle = function () {
           var isNew = sel.value === "new" || sel.value === "multi";
           pEd.node.classList.toggle("hidden", sel.value !== "multi"); dEd.node.classList.toggle("hidden", sel.value !== "multi");
@@ -474,7 +504,7 @@
   };
 
   App.orderView = function (o, out, photos, events, allocs, pays, siblings) {
-    var a = App.api, closed = o.status === "مقفول" || o.status === "ملغي", total = +o.price + +o.waiting_charge;
+    var a = App.api, closed = o.status === "مقفول" || o.status === "ملغي", total = App.due(o);
     var confirmed = 0, pendingChq = 0;
     allocs.forEach(function (x) { var p = pays.find(function (y) { return y.id === x.payment_id; }); if (!p) return;
       if (p.method !== "cheque" || p.cheque_status === "اتحصل") confirmed += +x.amount; else if (p.cheque_status === "تحت التحصيل") pendingChq += +x.amount; });
@@ -501,7 +531,7 @@
     if (App.role === "manager" && !closed) bar.appendChild(App.btn("إلغاء الأوردر", function () { if (C.confirm("إلغاء الأوردر " + o.order_no + " نهائيًا؟")) setStatus("ملغي"); }, "dangerbtn"));
 
     var info = el("div", { "class": "kvs" }, [App.kv("العميل", App.link("#customer/" + o.customer_id, App.cust(o.customer_id).name)), App.kv("التاريخ", o.order_date),
-      App.kv("الطلعة", out ? App.link("#outing/" + out.id, out.code + " — ترتيب " + o.seq + " من " + siblings.length) : "—"),
+      App.kv("أمر التشغيل", out ? App.link("#outing/" + out.id, out.code + " — ترتيب " + o.seq + " من " + siblings.length) : "—"),
       App.kv("العربية", out ? App.veh(out.vehicle_id).name + " (" + App.veh(out.vehicle_id).code + ")" + (out.with_crane ? " — بجمالون" : "") : "—"),
       App.kv("السواق", out ? App.emp(out.driver_id).name : "—"), App.kv("البضاعة", o.cargo), App.kv("نوع العربية المطلوبة", o.vehicle_type),
       App.kv("محتاجة جمالون", o.needs_crane ? "نعم" : "لا")]);
@@ -511,7 +541,10 @@
       return el("div", { "class": "kvs" }, [App.kv(title, pl), App.kv("العنوان", addr), App.kv("اللوكيشن", url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, ["فتح الخريطة"]) : "—"),
         App.kv("الاسم", nm), App.kv("الرقم", ph ? el("a", { href: "tel:" + ph, dir: "ltr" }, [ph]) : "—"), extra || null]);
     };
-    var money = el("div", { "class": "kvs" }, [App.kv("السعر", C.money(o.price)), App.kv("رسوم الانتظار", C.money(o.waiting_charge)), App.kv("إجمالي الرحلة", C.money(total)),
+    var money = el("div", { "class": "kvs" }, [App.kv("السعر", C.money(o.price)), App.kv("رسوم الانتظار", C.money(o.waiting_charge)),
+      o.toll_on_customer && +o.toll_amount ? App.kv("كارتة على العميل", C.money(o.toll_amount)) : null,
+      o.fines_on_customer && +o.fines_amount ? App.kv("مخالفات على العميل", C.money(o.fines_amount)) : null,
+      App.kv("إجمالي الرحلة", C.money(total)),
       App.kv("طريقة الدفع", App.PAY[o.pay_method] + (o.pay_method === "cash" && o.cash_to_collect ? " — يحصّل " + C.money(o.cash_to_collect) : "")),
       App.perm("payment_allocations", "select") ? App.kv("المحصّل المؤكد", C.money(confirmed)) : null,
       pendingChq ? App.kv("شيكات تحت التحصيل", C.money(pendingChq)) : null,
@@ -521,11 +554,14 @@
     if (!closed && App.perm("order_photos", "insert")) {
       endF = C.form([{ name: "waiting_minutes", label: "وقت الانتظار (دقيقة)", type: "number", min: 0, max: 10000, step: 1 },
         { name: "waiting_charge", label: "رسوم الانتظار على العميل (اختياري)", type: "number", min: 0, max: 1000000 },
-        { name: "toll_amount", label: "الكارتة (جنيه)", type: "number", min: 0, max: 1000000 }, { name: "fines_amount", label: "المخالفات (جنيه)", type: "number", min: 0, max: 1000000 }],
+        { name: "toll_amount", label: "الكارتة (جنيه)", type: "number", min: 0, max: 1000000 }, { name: "toll_on_customer", label: "الكارتة", type: "check", checkLabel: "على العميل (خارج التكلفة)" },
+        { name: "fines_amount", label: "المخالفات (جنيه)", type: "number", min: 0, max: 1000000 }, { name: "fines_on_customer", label: "المخالفات", type: "check", checkLabel: "على العميل (خارج التكلفة)" }],
         o, function (d) { Object.keys(d).forEach(function (k) { if (d[k] === null) d[k] = 0; });
           return a.update("orders", { id: o.id }, d).then(function () { App.dirty = false; C.toast("تم حفظ بيانات نهاية المشوار"); App.render(); }); }, "حفظ نهاية المشوار");
     }
-    var endInfo = el("div", { "class": "kvs" }, [App.kv("وقت الانتظار", C.int(o.waiting_minutes) + " دقيقة"), App.kv("الكارتة", C.money(o.toll_amount)), App.kv("المخالفات", C.money(o.fines_amount))]);
+    var endInfo = el("div", { "class": "kvs" }, [App.kv("وقت الانتظار", C.int(o.waiting_minutes) + " دقيقة"),
+      App.kv("الكارتة", C.money(o.toll_amount) + (+o.toll_amount ? (o.toll_on_customer ? " — على العميل" : " — علينا (داخل التكلفة)") : "")),
+      App.kv("المخالفات", C.money(o.fines_amount) + (+o.fines_amount ? (o.fines_on_customer ? " — على العميل" : " — علينا (داخل التكلفة)") : ""))]);
 
     var gallery = el("div", { "class": "photos" });
     Object.keys(App.PHOTO).forEach(function (k) {
@@ -563,10 +599,10 @@
     if (App.perm("orders", "update") && o.status === "لسه مطلعش") actions.push(App.btn("تعديل", function () { App.editOrder(o, o._stops || []); }));
     App.page("الأوردر " + o.order_no + " — فاتورة " + o.invoice_no, actions, [bar,
       el("div", { "class": "cols2" }, [App.panel("بيانات الأوردر", [info]), App.panel("السعر والدفع", [money, payRows.length ? App.table(["الدفعة", "الطريقة", "التاريخ", "المبلغ", "الشيك"], payRows) : null]),
-        App.panel("التحميل" + (pStops.length ? " (" + (pStops.length + 1) + " أماكن بالترتيب)" : ""), [place(pStops.length ? "المكان 1" : "المكان", o.pickup_place, o.pickup_address, o.pickup_map, o.pickup_contact, o.pickup_phone, App.kv("وقت التواجد", C.dt(o.pickup_time)))].concat(
-          pStops.map(function (x) { return place("المكان " + x.seq, x.place, x.address, x.map, x.contact, x.phone, App.kv("وقت التواجد", C.dt(x.at))); }))),
-        App.panel("التسليم" + (dStops.length ? " (" + (dStops.length + 1) + " أماكن بالترتيب)" : ""), [place(dStops.length ? "المكان 1" : "المكان", o.delivery_place, o.delivery_address, o.delivery_map, o.receiver_name, o.receiver_phone)].concat(
-          dStops.map(function (x) { return place("المكان " + x.seq, x.place, x.address, x.map, x.contact, x.phone); })))]),
+        App.panel("التحميل" + (pStops.length ? " (" + (pStops.length + 1) + " أماكن بالترتيب)" : ""), [place(pStops.length ? "المكان 1" : "المكان", o.pickup_place, o.pickup_address, o.pickup_map, o.pickup_contact, o.pickup_phone, App.kv("وقت التواجد", App.dateTimeAr(o.pickup_time) || "—"))].concat(
+          pStops.map(function (x) { return place("المكان " + x.seq, x.place, x.address, x.map, x.contact, x.phone, App.kv("وقت التواجد", App.dateTimeAr(x.at) || "—")); }))),
+        App.panel("التسليم" + (dStops.length ? " (" + (dStops.length + 1) + " أماكن بالترتيب)" : ""), [place(dStops.length ? "المكان 1" : "المكان", o.delivery_place, o.delivery_address, o.delivery_map, o.receiver_name, o.receiver_phone, o.delivery_time ? App.kv("وقت التسليم", App.dateTimeAr(o.delivery_time)) : null)].concat(
+          dStops.map(function (x) { return place("المكان " + x.seq, x.place, x.address, x.map, x.contact, x.phone, x.at ? App.kv("وقت التسليم", App.dateTimeAr(x.at)) : null); })))]),
       App.panel("الصور", [gallery]),
       App.panel("نهاية المشوار (الكارتة والمخالفات ووقت الانتظار)", [endF || endInfo]),
       o.notes ? App.panel("ملاحظات", [el("p", null, [o.notes])]) : null,
@@ -574,7 +610,7 @@
   };
 
 
-  // ---------- أماكن الاستلام والتسليم الإضافية (الطلعة المتعددة) ----------
+  // ---------- أماكن الاستلام والتسليم الإضافية (أمر التشغيل المتعدد) ----------
   // kind: pickup | delivery. الترتيب تلقائي بترتيب الإدخال (المكان الأول في الأوردر نفسه = 1).
   App.stopsEditor = function (kind, rows) {
     var isP = kind === "pickup", word = isP ? "استلام" : "تسليم", boxes = [];
@@ -593,8 +629,9 @@
       b.map = field("لوكيشن جوجل ماب", { type: "text", maxlength: 300, dir: "ltr", placeholder: "لينك الموقع أو الإحداثيات" }, r.map);
       b.contact = field(isP ? "اسم اللي هيسلّم السواق" : "اسم المستلم", { type: "text", maxlength: 80 }, r.contact);
       b.phone = field(isP ? "رقمه" : "رقم المستلم", { type: "tel", dir: "ltr", inputmode: "tel", maxlength: 20 }, r.phone);
+      b.map.n.appendChild(C.attachMapPicker(b.map.i, b.address.i, b.place.i, "مكان " + word));
       var kids = [b.place.n, b.address.n, b.map.n, b.contact.n, b.phone.n];
-      if (isP) { b.at = field("وقت التواجد", { type: "datetime-local", dir: "ltr" }, r.at ? C.dt(r.at).replace(" ", "T") : ""); kids.push(b.at.n); }
+      b.at = field(isP ? "وقت التواجد" : "وقت التسليم", { type: "datetime-local", dir: "ltr" }, r.at ? C.dt(r.at).replace(" ", "T") : ""); kids.push(b.at.n);
       b.node = el("div", { "class": "stopbox" }, [el("div", { "class": "stophead" }, [b.title, App.btn("حذف", function () {
         boxes = boxes.filter(function (x) { return x !== b; }); b.node.remove(); renum(); App.dirty = true; }, "small linkbtn")]), el("div", { "class": "grid" }, kids)]);
       boxes.push(b); list.appendChild(b.node); renum();
@@ -613,7 +650,7 @@
           o.contact = b.contact.i.value.trim() || null;
           var ph = b.phone.i.value.replace(/[\s-]/g, ""); if (ph && !/^\+?[0-9]{7,15}$/.test(ph)) throw new Error(t + "رقم التليفون غير صحيح"); o.phone = ph || null;
           var mv = b.map.i.value.trim(); if (mv) { var mm = C.cleanMap(mv); if (mm.err) throw new Error(t + mm.err); o.map = mm.v; } else o.map = null;
-          if (isP) o.at = b.at.i.value ? new Date(b.at.i.value).toISOString() : null;
+          o.at = b.at.i.value ? new Date(b.at.i.value).toISOString() : null;
           return o;
         });
       }
@@ -635,15 +672,22 @@
       dEd = App.stopsEditor("delivery", (stops || []).filter(function (x) { return x.kind === "delivery"; }));
     var extra = el("div", null, [el("h3", { "class": "fsec" }, ["أماكن استلام إضافية (بالترتيب)"]), pEd.node, el("h3", { "class": "fsec" }, ["أماكن تسليم إضافية (بالترتيب)"]), dEd.node]);
     var fields = [{ name: "pickup_place", label: "مكان التحميل", req: true, maxlength: 120 }, { name: "pickup_address", label: "عنوان التحميل", maxlength: 200 },
-      { name: "pickup_map", label: "لوكيشن التحميل", isMap: true, maxlength: 300, dir: "ltr" }, { name: "pickup_contact", label: "اسم اللي هيسلّم", maxlength: 80 },
+      { name: "pickup_map", label: "لوكيشن التحميل", isMap: true, addrFrom: "pickup_address", placeFrom: "pickup_place", maxlength: 300, dir: "ltr" }, { name: "pickup_contact", label: "اسم اللي هيسلّم", maxlength: 80 },
       { name: "pickup_phone", label: "رقمه", type: "tel" }, { name: "delivery_place", label: "مكان التسليم", req: true, maxlength: 120 },
-      { name: "delivery_address", label: "عنوان التسليم", maxlength: 200 }, { name: "delivery_map", label: "لوكيشن التسليم", isMap: true, maxlength: 300, dir: "ltr" },
+      { name: "delivery_address", label: "عنوان التسليم", maxlength: 200 }, { name: "delivery_map", label: "لوكيشن التسليم", isMap: true, addrFrom: "delivery_address", placeFrom: "delivery_place", maxlength: 300, dir: "ltr" },
       { name: "receiver_name", label: "اسم المستلم", maxlength: 80 }, { name: "receiver_phone", label: "رقم المستلم", type: "tel" },
+      { name: "pickup_time", label: "وقت التواجد للاستلام", type: "datetime-local" }, { name: "delivery_time", label: "وقت التسليم المطلوب", type: "datetime-local" },
       { name: "cargo", label: "البضاعة", req: true, maxlength: 120 }, { name: "price", label: "السعر", type: "number", req: true, min: 0, max: 10000000 },
+      { name: "waiting_charge", label: "رسوم الانتظار على العميل", type: "number", min: 0, max: 1000000 },
       { name: "pay_method", label: "طريقة الدفع", type: "select", req: true, opts: [["cash", "كاش"], ["instapay", "إنستاباي"], ["wallet", "محفظة إلكترونية"], ["cheque", "شيك"]] },
       { name: "cash_to_collect", label: "المبلغ اللي السواق يحصّله", type: "number", min: 0, max: 10000000 }, { name: "notes", label: "ملاحظات", type: "textarea", maxlength: 1000 }];
-    var m = C.modal("تعديل الأوردر " + o.order_no, C.form(fields, o, function (d) {
+    var loc = function (iso) { return iso ? C.dt(iso).replace(" ", "T") : ""; };
+    var vals = Object.assign({}, o, { pickup_time: loc(o.pickup_time), delivery_time: loc(o.delivery_time) });
+    var m = C.modal("تعديل الأوردر " + o.order_no, C.form(fields, vals, function (d) {
       pEd.read(); dEd.read();
+      d.pickup_time = d.pickup_time ? new Date(d.pickup_time).toISOString() : null;
+      d.delivery_time = d.delivery_time ? new Date(d.delivery_time).toISOString() : null;
+      if (d.waiting_charge === null) d.waiting_charge = 0;
       return App.api.update("orders", { id: o.id }, d).then(function () { return App.saveStops(o.id, [pEd, dEd], stops); })
         .then(function () { m.close(); C.toast("تم حفظ التعديلات"); App.render(); });
     }, "حفظ التعديلات", extra));
@@ -662,32 +706,32 @@
     orders = orders.filter(function (o) { return o.status !== "ملغي"; }).sort(function (a, b) { return a.seq - b.seq; });
     var first = orders[0] || {};
     L.push("*" + (s.company_name || "المتحدة SH للنقل") + "*");
-    L.push("التاريخ: " + out.out_date + (first.pickup_time ? " — التواجد للاستلام: " + C.dt(first.pickup_time).slice(11) : ""));
+    L.push("التاريخ: " + out.out_date + (first.pickup_time ? " — التواجد للاستلام الساعة " + App.timeAr(first.pickup_time) : ""));
     L.push("العربية: " + v.name + " (" + v.code + ")" + " — " + (out.with_crane ? "طالعة بالجمالون" : "من غير جمالون"));
     L.push("السواق: " + drv.name);
-    if (orders.length > 1) L.push("الطلعة فيها " + orders.length + " شركات — التسليم بالترتيب ده:");
+    if (orders.length > 1) L.push("أمر التشغيل فيه " + orders.length + " شركات — التسليم بالترتيب ده:");
     orders.forEach(function (o, i) {
       var cust = App.cust(o.customer_id).name;
       var ps = [{ place: o.pickup_place, address: o.pickup_address, map: o.pickup_map, contact: o.pickup_contact, phone: o.pickup_phone, at: o.pickup_time }]
         .concat(stops.filter(function (x) { return x.order_id === o.id && x.kind === "pickup"; }).sort(function (a2, b2) { return a2.seq - b2.seq; }));
-      var ds = [{ place: o.delivery_place, address: o.delivery_address, map: o.delivery_map, contact: o.receiver_name, phone: o.receiver_phone }]
+      var ds = [{ place: o.delivery_place, address: o.delivery_address, map: o.delivery_map, contact: o.receiver_name, phone: o.receiver_phone, at: o.delivery_time }]
         .concat(stops.filter(function (x) { return x.order_id === o.id && x.kind === "delivery"; }).sort(function (a2, b2) { return a2.seq - b2.seq; }));
       L.push("");
       L.push((orders.length > 1 ? "(" + (i + 1) + ") " : "") + "رقم الأوردر: " + o.order_no + " — رقم الفاتورة: " + o.invoice_no);
       L.push("العميل: " + cust);
       L.push("البضاعة: " + o.cargo + (o.needs_crane ? " — لازم الجمالون يكون متحمّل" : ""));
-      var stopLines = function (list, head, who, mapWord) {
+      var stopLines = function (list, head, who, mapWord, timeWord) {
         L.push(list.length > 1 ? head + " (" + list.length + " أماكن بالترتيب):" : head + ":");
         list.forEach(function (x, k) {
           var pre = list.length > 1 ? (k + 1) + ") " : "";
           L.push(pre + x.place + (x.address ? " — " + x.address : ""));
           if (x.contact || x.phone) L.push("   " + who + ": " + (x.contact || "") + (x.phone ? " " + x.phone : ""));
           if (x.map) L.push("   " + mapWord + ": " + C.mapUrl(x.map));
-          if (x.at) L.push("   وقت التواجد: " + C.dt(x.at));
+          if (x.at) L.push("   " + timeWord + ": " + App.dateTimeAr(x.at));
         });
       };
-      stopLines(ps, "الاستلام من", "هيسلّمك", "لوكيشن الاستلام");
-      stopLines(ds, "التسليم لـ", "المستلم", "لوكيشن التسليم");
+      stopLines(ps, "الاستلام من", "هيسلّمك", "لوكيشن الاستلام", "وقت الاستلام");
+      stopLines(ds, "التسليم لـ", "المستلم", "لوكيشن التسليم", "وقت التسليم");
       if (o.pay_method === "cash") L.push("الدفع كاش: حصّل " + C.money(o.cash_to_collect || o.price) + " جنيه");
       else if (o.pay_method === "cheque") L.push("الدفع: استلم الشيك من العميل");
       else L.push("الدفع: " + App.PAY[o.pay_method] + " (مش هتحصّل كاش)");
@@ -697,7 +741,7 @@
     return L.join("\n");
   };
   App.whatsapp = function (out, orders) {
-    if (!out) return C.toast("الأوردر مش مربوط بطلعة", "err");
+    if (!out) return C.toast("الأوردر مش مربوط بأمر تشغيل", "err");
     return App.stopsOf(orders.map(function (o) { return o.id; })).then(function (stops) {
     var msg = App.buildMessage(out, orders, stops), drv = App.emp(out.driver_id), ph = App.waPhone(drv.phone);
     var ta = el("textarea", { rows: 16, readonly: true, "class": "msgbox", dir: "rtl" }); ta.value = msg;
@@ -711,7 +755,7 @@
     });
   };
 
-  // ---------- الطلعات ----------
+  // ---------- أوامر التشغيل ----------
   App.routes.outings = function (p, q) {
     var a = App.api, from = q.from || C.addDays(C.today(), -7);
     return Promise.all([a.list("outings", { gte: { out_date: from }, order: "id", desc: true }), a.list("orders", { gte: { order_date: C.addDays(from, -3) } })]).then(function (r) {
@@ -721,25 +765,34 @@
           App.td(App.emp(x.driver_id).name), App.td(x.with_crane ? "نعم" : "لا"), App.td(os.map(function (o) { return o.seq + ". " + o.delivery_place; }).join(" ← ")),
           App.td(String(os.length), "n"), el("td", null, [App.btn("رسالة الواتساب", function () { App.whatsapp(x, os); }, "small")])]);
       });
-      App.page("الطلعات ورسائل الواتساب", App.perm("orders", "insert") ? [App.link("#new-order", "أوردر جديد", "btn primary")] : [],
-        [App.hint(["الطلعة = العربية والسواق في مشوار واحد، وممكن يكون فيها أكتر من أوردر لأكتر من شركة بترتيب التسليم."]),
-          App.table(["الطلعة", "التاريخ", "العربية", "السواق", "جمالون", "ترتيب التسليم", "الأوردرات", ""], rows)]);
+      App.page("أوامر التشغيل ورسائل الواتساب", App.perm("orders", "insert") ? [App.link("#new-order", "أوردر جديد", "btn primary")] : [],
+        [App.hint(["أمر التشغيل = العربية والسواق في مشوار واحد، وممكن يكون فيه أكتر من أوردر لأكتر من شركة بترتيب التسليم."]),
+          App.table(["أمر التشغيل", "التاريخ", "العربية", "السواق", "جمالون", "ترتيب التسليم", "الأوردرات", ""], rows)]);
     });
   };
   App.routes.outing = function (p) {
     var a = App.api, id = +p[0];
     return Promise.all([a.get("outings", id), a.list("orders", { eq: { outing_id: id }, order: "seq" })]).then(function (r) {
-      var x = r[0], os = r[1]; if (!x) throw new Error("الطلعة غير موجودة");
+      var x = r[0], os = r[1]; if (!x) throw new Error("أمر التشغيل غير موجود");
       os.forEach(function (o) { o._veh = App.veh(x.vehicle_id).name + " / " + App.emp(x.driver_id).name; });
-      var actions = [App.btn("رسالة الواتساب للسواق", function () { App.whatsapp(x, os); }, "primary"), App.link("#print/outing/" + id, "طباعة أمر الطلعة", "btn")];
-      if (App.perm("orders", "insert") && os.some(function (o) { return o.status === "لسه مطلعش"; })) actions.push(App.link("#new-order?outing=" + id, "إضافة أوردر للطلعة دي", "btn"));
+      var actions = [App.btn("رسالة الواتساب للسواق", function () { App.whatsapp(x, os); }, "primary"), App.link("#print/outing/" + id, "طباعة أمر التشغيل", "btn")];
+      if (App.perm("orders", "insert") && os.some(function (o) { return o.status === "لسه مطلعش"; })) actions.push(App.link("#new-order?outing=" + id, "إضافة أوردر لأمر التشغيل ده", "btn"));
       var odoF = App.perm("outings", "update") ? C.form([{ name: "odo_start", label: "عداد البداية", type: "number", min: 0, max: 9999999, step: 1 },
-        { name: "odo_end", label: "عداد النهاية", type: "number", min: 0, max: 9999999, step: 1 }], x, function (d) {
-        return a.update("outings", { id: id }, d).then(function () { C.toast("تم حفظ العداد"); App.render(); }); }, "حفظ العداد") : null;
-      App.page("الطلعة " + x.code, actions, [el("div", { "class": "kvs panel" }, [App.kv("التاريخ", x.out_date), App.kv("العربية", App.veh(x.vehicle_id).name + " (" + App.veh(x.vehicle_id).code + ")"),
+        { name: "odo_end", label: "عداد النهاية", type: "number", min: 0, max: 9999999, step: 1 },
+        { name: "trip_km", label: "الكيلومترات (لو مفيش عداد)", type: "number", min: 0, max: 100000, step: 0.1 }], x, function (d) {
+        return a.update("outings", { id: id }, d).then(function () { C.toast("تم حفظ الكيلومترات"); App.render(); }); }, "حفظ الكيلومترات") : null;
+      var oc = App.outingCost(x), showCost = App.perm("payments", "select") || App.role === "manager";
+      var costP = showCost ? App.panel("تكلفة أمر التشغيل", [el("div", { "class": "kvs" }, [
+        App.kv("الكيلومترات", oc.km ? C.int(oc.km) + " كم" + (oc.src ? " (" + oc.src + ")" : "") : "—"),
+        App.kv("استهلاك العربية", oc.kml + " كم لكل لتر (" + (App.veh(x.vehicle_id).kind || "") + ")"),
+        App.kv("لترات السولار", oc.km ? C.money(oc.liters) + " لتر" : "—"),
+        App.kv("تكلفة السولار", oc.km ? C.money(oc.fuel) + " (سعر اللتر " + C.money(oc.price) + ")" : "—"),
+        App.kv("تكلفة أمر التشغيل", oc.km ? C.money(oc.cost) + " (السولار × " + oc.mult + ")" : "—"),
+        App.kv("الكارتة والمخالفات علينا", C.money(os.reduce(function (s2, o) { return s2 + App.ownExp(o); }, 0)))])]) : null;
+      App.page("أمر التشغيل " + x.code, actions, [el("div", { "class": "kvs panel" }, [App.kv("التاريخ", x.out_date), App.kv("العربية", App.veh(x.vehicle_id).name + " (" + App.veh(x.vehicle_id).code + ")"),
         App.kv("السواق", App.emp(x.driver_id).name), App.kv("طالعة بجمالون", x.with_crane ? "نعم" : "لا"),
-        App.kv("الكيلومترات", x.odo_end && x.odo_start ? C.int(x.odo_end - x.odo_start) + " كم" : "—")]),
-        App.panel("الأوردرات بترتيب التسليم", [App.ordersTable(os)]), odoF ? App.panel("قراءة العداد", [odoF]) : null]);
+        App.kv("الكيلومترات", oc.km ? C.int(oc.km) + " كم" : "—")]),
+        App.panel("الأوردرات بترتيب التسليم", [App.ordersTable(os)]), costP, odoF ? App.panel("العداد والكيلومترات", [odoF]) : null]);
     });
   };
 })(window);
